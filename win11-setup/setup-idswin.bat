@@ -1,8 +1,10 @@
 @echo off
 rem IDS Charting - Windows 10/11 preparation. Run as administrator AFTER installing bde52.exe.
-net session >nul 2>&1 || (echo Please right-click and choose "Run as administrator". & pause & exit /b 1)
+net session >nul 2>&1
+if errorlevel 1 (echo Please right-click and choose "Run as administrator". & pause & exit /b 1)
 if not exist "C:\IDSWin\IdsWinV2.exe" (echo C:\IDSWin\IdsWinV2.exe not found - copy the program folder first. & pause & exit /b 1)
-reg query "HKLM\SOFTWARE\Borland\BLW32" /reg:32 >nul 2>&1 || (echo The database engine is not installed - run bde52.exe first. & pause & exit /b 1)
+reg query "HKLM\SOFTWARE\Borland\BLW32" /reg:32 >nul 2>&1
+if errorlevel 1 (echo The database engine is not installed - run bde52.exe first. & pause & exit /b 1)
 
 rem 1. Move the old 1997 BDE files aside so the installed BDE 5.2 is used
 mkdir "C:\IDSWin\_old_bde" 2>nul
