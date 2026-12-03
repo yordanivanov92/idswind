@@ -1,0 +1,18 @@
+Windows Registry Editor Version 5.00
+
+; ONLY needed if the BDE folder was COPIED from the XP machine instead of installed.
+; Assumes it was copied to C:\Program Files (x86)\Common Files\Borland Shared\BDE
+; Check the LOCALE_LIB entries match the *.BLL files actually present in that folder.
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Borland\Database Engine]
+"DLLPATH"="C:\\Program Files (x86)\\Common Files\\Borland Shared\\BDE"
+"CONFIGFILE01"="C:\\Program Files (x86)\\Common Files\\Borland Shared\\BDE\\IDAPI32.CFG"
+"SaveConfig"="WIN32"
+
+[HKEY_LOCAL_MACHINE\SOFTWARE\WOW6432Node\Borland\BLW32]
+"BLAPIPATH"="C:\\Program Files (x86)\\Common Files\\Borland Shared\\BDE"
+"LOCALE_LIB1"="C:\\Program Files (x86)\\Common Files\\Borland Shared\\BDE\\USA.BLL"
+"LOCALE_LIB2"="C:\\Program Files (x86)\\Common Files\\Borland Shared\\BDE\\EUROPE.BLL"
+"LOCALE_LIB3"="C:\\Program Files (x86)\\Common Files\\Borland Shared\\BDE\\OTHER.BLL"
+"LOCALE_LIB4"="C:\\Program Files (x86)\\Common Files\\Borland Shared\\BDE\\CHARSET.BLL"
+"LOCALE_LIB5"="C:\\Program Files (x86)\\Common Files\\Borland Shared\\BDE\\CEEUROPE.BLL"
