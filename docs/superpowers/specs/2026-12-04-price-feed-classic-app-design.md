@@ -234,12 +234,24 @@ All components live in one Windows tray application, **IDS Price Service**
   - USD for USD-quoted ETFs such as CSPX.
   
   Currency is recorded per instrument and in `Category.DB`.
-- **Joining adjusted history (builder's call, flagged for the user):**
+- **Adjusted prices (builder's call, based on evidence):**
+  - IDS itself supplied **split-adjusted history**. Its Intel data shows a 1989 low of
+    $0.7237, while the real 1989 price was about $24, i.e. adjusted for the later splits.
+  - Yahoo uses the same convention, so the store and the classic tables hold adjusted
+    highs and lows. The store also keeps Yahoo's split and dividend event list per
+    instrument.
+- **Joining at 2003:**
   - Where Yahoo's history differs from the old data over the overlap (Sep–Oct 2003)
     because of later splits or rights issues, **the old history is rescaled** by the
-    median overlap ratio, so today's prices stay real and the join is smooth.
+    median overlap ratio. Today's prices stay real and the join is smooth.
   - Consequence: Gann lines in saved analyses on affected *stocks* shift relative to
-    their bars by that ratio. Indices are unaffected.
+    their bars by that ratio. That is the same effect IDS's own adjustments had.
+  - Indices are unaffected.
+- **Corporate actions after go-live:**
+  - When the daily run detects a new split or consolidation (Yahoo split event, or a
+    corporate-action check from §7.7), the instrument's **whole history is re-fetched and
+    rewritten** in the store and the classic tables.
+  - The event is logged and shown in the tray.
 - **Gaps:**
   - Holidays, null bars and days without a Yahoo bar repeat the previous pair, matching
     the program's own convention.
