@@ -1,6 +1,6 @@
 # Free price feed for IDS Charting (classic app) — design
 
-Date: 2026-12-04 · Status: draft for approval · Phase A of 2
+Date: 2026-12-04 · Status: approved by the user (2026-12-04) · Phase A of 2
 
 ## 1. Intent
 
@@ -350,7 +350,16 @@ Uninstall restores the registry values.
   - After a backfill, the program opens FTSE 100, Barclays and one new instrument.
   - Charts draw up to the latest day; screenshot comparison.
   - Price Tails shows today's bar.
-- **Acceptance** on the client's real Windows 11 PC using the setup kit.
+- **Real-Windows test:** the user tests on their own Windows 11 PC before the client gets
+  anything. That covers the setup kit, writes while the program is open, the live-price
+  link, and the installer. Development does not wait for it.
+- **Acceptance** on the client's Windows 11 PC, using the setup kit, after the user's test
+  passes.
+- **Rollout safety:**
+  - Until the user's real-Windows test confirms BDE locking, the daily write runs only
+    while `IdsWinV2.exe` is closed.
+  - The tray app has a "Self-test" action (store, provider, classic tables, bridge) and
+    an "Export logs" action that writes a zip the user can send.
 
 ## 8. Risks and spikes (do these first)
 
