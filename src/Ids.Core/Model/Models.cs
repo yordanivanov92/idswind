@@ -5,3 +5,13 @@ public sealed record HighLow(DateOnly Date, decimal Low, decimal High);
 
 /// <summary>One trading day as the provider reports it (prices as quoted: GBp, points, USD...).</summary>
 public sealed record DailyBar(DateOnly Date, decimal? Open, decimal High, decimal Low, decimal? Close, long? Volume);
+
+/// <summary>A share split or consolidation: Numerator new shares for every Denominator old.</summary>
+public sealed record SplitEvent(DateOnly Date, decimal Numerator, decimal Denominator);
+
+public sealed record DailyHistory(string Symbol, string Currency, IReadOnlyList<DailyBar> Bars, IReadOnlyList<SplitEvent> Splits);
+
+public sealed record IntradayBar(DateTimeOffset Time, decimal Open, decimal High, decimal Low, decimal Close);
+
+/// <summary>Latest (about 15-minute delayed) values for today's session.</summary>
+public sealed record Quote(string Symbol, decimal Last, decimal DayHigh, decimal DayLow, decimal? DayOpen, DateTimeOffset Time);
