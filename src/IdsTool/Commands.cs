@@ -1,5 +1,9 @@
+using System.Globalization;
+using Ids.Classic;
+using Ids.Classic.Bde;
 using Ids.Classic.Db;
 using Ids.Classic.Mapping;
+using Ids.Classic.Safety;
 using Ids.Core.Mapping;
 using Ids.Core.Providers;
 using Ids.Core.Store;
@@ -60,6 +64,22 @@ internal static class Commands
         return 0;
     }
 
+    /// <summary>An IDS instrument's daily series as the chart reads it (read-only; works while IdsWinV2 is open).</summary>
+    public static int Series(string[] args)
+    {
+        if (args.Length < 3) throw new ArgumentException("usage: IdsTool series <IDS folder> <IDS key> [--from yyyy-mm-dd] [--to yyyy-mm-dd]");
+        var o = Options(args[2..]);
+        DateOnly? from = o.GetValueOrDefault("from") is { } f ? DateOnly.Parse(f, CultureInfo.InvariantCulture) : null;
+        DateOnly? to = o.GetValueOrDefault("to") is { } t ? DateOnly.Parse(t, CultureInfo.InvariantCulture) : null;
+        using var db = new FileClassicDatabase(args[1]);
+        var h = db.GetHistory(args[2]) ?? throw new ArgumentException($"{args[2]} not in History.DB");
+        var d = db.GetData(args[2]) ?? throw new ArgumentException($"{args[2]} has no price row");
+        Console.WriteLine($"# {h.Market} {h.Title}: started {h.Started:yyyy-MM-dd}, updated {h.Updated:yyyy-MM-dd}, slot {h.Slot}, factor {h.Factor}");
+        foreach (var p in Ids.Classic.Prices.ClassicLayout.ReadSeries(d, h).Where(p => (from is null || p.Date >= from) && (to is null || p.Date <= to)))
+            Console.WriteLine(string.Create(CultureInfo.InvariantCulture, $"{p.Date:yyyy-MM-dd} {p.Low} {p.High}"));
+        return 0;
+    }
+
     /// <summary>Day-by-day comparison of an IDS instrument and a Yahoo symbol over the Sep-Oct 2003 overlap (mapping review).</summary>
     public static async Task<int> Overlap(string[] args)
     {
@@ -81,7 +101,7 @@ internal static class Commands
 
     public static async Task<int> Sync(string[] args)
     {
-        var o = Options(args, "backfill");
+        var o = Options(args, "backfill", "allow-open");
         var log = new ConsoleLogger();
         var mapping = MappingFile.Load(o.GetValueOrDefault("mapping") ?? "config/mapping.csv");
         using var store = new PriceStore(o.GetValueOrDefault("store") ?? DefaultStore);
@@ -95,7 +115,29 @@ internal static class Commands
             return limit is null ? all : all.Where(e => limit.Contains(e.Symbol)).ToList();
         }
 
-        var engine = new SyncEngine(Yahoo(), store, Universe, mapping, Program.ClassicSink(o, store, log), TimeProvider.System, log);
+        // --ids: also write the classic tables (backup first, starting data check, IdsWinV2 closed)
+        IClassicSink? classic = null;
+        using var classicDb = o.GetValueOrDefault("ids") is { } ids ? OpenClassic(ids) : null;
+        if (classicDb is not null)
+        {
+            var backups = o.GetValueOrDefault("backups")
+                ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(o.GetValueOrDefault("store") ?? DefaultStore))!, "backups");
+            (classic, var problems) = ClassicSession.Open(classicDb, classicDb.Root, backups, store, mapping, log);
+            if (classic is null)
+            {
+                Console.Error.WriteLine("The IDS folder is not the original IDS data; nothing was written. Restore Shared and Private.V20 from idswin.zip.");
+                foreach (var p in problems) Console.Error.WriteLine("  " + p);
+                return 3;
+            }
+        }
+        BdeClassicDatabase? OpenClassic(string ids)
+        {
+            if (ClassicProgram.IsRunning() && !o.ContainsKey("allow-open"))
+                throw new InvalidOperationException("IDS Charting (IdsWinV2.exe) is open: close it first, or pass --allow-open");
+            return new BdeClassicDatabase(ids);
+        }
+
+        var engine = new SyncEngine(Yahoo(), store, Universe, mapping, classic, TimeProvider.System, log);
         var report = await engine.RunAsync(o.ContainsKey("backfill") ? SyncMode.Backfill : SyncMode.Daily, CancellationToken.None);
         Console.WriteLine($"updated {report.Updated}, added {report.Added}, resynced {report.Resynced}, held {report.Held}, failed {report.Failed}");
         foreach (var e in report.Errors) Console.WriteLine("  " + e);

@@ -1,7 +1,4 @@
-using Ids.Core.Store;
-using Ids.Core.Sync;
 using IdsTool;
-using Microsoft.Extensions.Logging;
 
 try
 {
@@ -10,6 +7,7 @@ try
         "build-mapping" => await Commands.BuildMapping(args),
         "sync" => await Commands.Sync(args),
         "overlap" => await Commands.Overlap(args),
+        "series" => Commands.Series(args),
         "bde-smoke" => await BdeSmoke.Run(args),
         "bde-init-probe" => Ids.Classic.Bde.BdeDiagnostics.InitProbe(args.ElementAtOrDefault(1)),
         _ => Usage(),
@@ -26,16 +24,11 @@ static int Usage()
     Console.Error.WriteLine("""
         usage: IdsTool build-mapping --ids <IDS folder> [--out config/mapping.csv] [--etfs <etf list>]
                IdsTool sync [--backfill] [--mapping config/mapping.csv] [--store <prices.db>] [--etfs <etf list>]
-                            [--limit SYM,SYM,...]
+                            [--limit SYM,SYM,...] [--ids <IDS folder> [--backups <folder>] [--allow-open]]
                IdsTool overlap <IDS folder> <yahoo symbol> <IDS key>
+               IdsTool series <IDS folder> <IDS key> [--from yyyy-mm-dd] [--to yyyy-mm-dd]
                IdsTool bde-smoke update|insert|verify ...
                IdsTool bde-init-probe [hexVersion]
         """);
     return 2;
-}
-
-public static partial class Program
-{
-    /// <summary>The classic tables are written from Task 10 on; until then sync updates the store only.</summary>
-    internal static IClassicSink? ClassicSink(Dictionary<string, string?> options, PriceStore store, ILogger log) => null;
 }

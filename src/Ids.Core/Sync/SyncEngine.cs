@@ -182,7 +182,7 @@ public sealed class SyncEngine(
             if (Before(timeline, c.Date) is { } prev && BigMove(prev, c))
             {
                 var next = i + 1 < bars.Count ? bars[i + 1] : null;
-                if (next is null || BigMove(c, next)) { suspicious.Add(c); continue; }
+                if (next is null || !Confirms(next, c, prev)) { suspicious.Add(c); continue; }
             }
             accepted.Add(c);
             timeline[c.Date] = c;
@@ -238,6 +238,11 @@ public sealed class SyncEngine(
         var r = Mid(to) / Mid(from);
         return r > 1 + MaxDailyMove || r < 1 - MaxDailyMove;
     }
+
+    /// <summary>The day after a big move confirms it when it stays nearer the new level than the old one
+    /// (a stray high that reverts by less than 50% does not).</summary>
+    private static bool Confirms(DailyBar next, DailyBar moved, DailyBar before) =>
+        Math.Abs(Math.Log((double)(Mid(next) / Mid(moved)))) < Math.Abs(Math.Log((double)(Mid(next) / Mid(before))));
 
     private static decimal Mid(DailyBar b) => (b.High + b.Low) / 2;
 

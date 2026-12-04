@@ -213,6 +213,23 @@ public sealed class SyncEngineTests : IDisposable
     }
 
     [Fact]
+    public async Task Stray_high_that_reverts_the_next_day_is_held_back()
+    {
+        // Yahoo's RR.L 2022-12-14: high 239.70 with open/close 90.28/90.29; the mid jumps +81%, and the next day's
+        // -45% back is under 50%, yet it returns to the OLD level, so it does not confirm the spike
+        Universe("BARC.L");
+        _provider.Bars["BARC.L"] = FakeProvider.Weekdays(new DateOnly(2026, 1, 1), Wed, _ => 91m);
+        _provider.Bars["BARC.L"].Add(new DailyBar(Thu, 90.28m, 239.70m, 89.51m, 90.29m, 1000));
+        _provider.Bars["BARC.L"].Add(FakeProvider.Bar(Fri, 89.9m));
+
+        var report = await Run(SyncMode.Backfill);
+
+        Assert.Equal(1, report.Held);
+        Assert.DoesNotContain(_store.GetDailyBars("BARC.L"), b => b.Date == Thu);
+        Assert.Equal(Fri, _store.GetLastDailyDate("BARC.L"));
+    }
+
+    [Fact]
     public async Task Genuine_crash_is_held_once_then_accepted_when_the_next_day_confirms_it()
     {
         Universe("BARC.L");
