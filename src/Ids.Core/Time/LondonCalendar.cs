@@ -3,7 +3,27 @@ namespace Ids.Core.Time;
 /// <summary>Dates and sessions on the London Stock Exchange clock (Europe/London, DST-aware).</summary>
 public static class LondonCalendar
 {
-    public static readonly TimeZoneInfo Zone = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
+    public static readonly TimeZoneInfo Zone = FindZone();
+
+    /// <summary>"Europe/London" needs ICU on Windows; fall back to the Windows id, then to the UK rules
+    /// themselves (BST from the last Sunday of March 01:00 UTC to the last Sunday of October 01:00 UTC).</summary>
+    private static TimeZoneInfo FindZone()
+    {
+        foreach (var id in new[] { "Europe/London", "GMT Standard Time" })
+        {
+            try { return TimeZoneInfo.FindSystemTimeZoneById(id); }
+            catch (Exception e) when (e is TimeZoneNotFoundException or InvalidTimeZoneException) { }
+        }
+        return UkRules();
+    }
+
+    internal static TimeZoneInfo UkRules()
+    {
+        var start = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 1, 0, 0), 3, 5, DayOfWeek.Sunday);
+        var end = TimeZoneInfo.TransitionTime.CreateFloatingDateRule(new DateTime(1, 1, 1, 2, 0, 0), 10, 5, DayOfWeek.Sunday);
+        var rule = TimeZoneInfo.AdjustmentRule.CreateAdjustmentRule(DateTime.MinValue.Date, DateTime.MaxValue.Date, TimeSpan.FromHours(1), start, end);
+        return TimeZoneInfo.CreateCustomTimeZone("UK", TimeSpan.Zero, "UK", "GMT", "BST", [rule]);
+    }
 
     /// <summary>London time at which a session's daily bar is treated as final.</summary>
     public static readonly TimeOnly SessionFinal = new(16, 35);

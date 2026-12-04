@@ -60,4 +60,15 @@ public class LondonCalendarTests
         Assert.Equal(new DateOnly(2005, 5, 2), LondonCalendar.MonthKey(new DateOnly(2005, 5, 15)));
         Assert.Equal(new DateOnly(2026, 12, 1), LondonCalendar.MonthKey(new DateOnly(2026, 12, 4)));
     }
+
+    [Fact]
+    public void BuiltInUkRulesMatchTheSystemZoneEveryHourAcrossTransitions()
+    {
+        var uk = LondonCalendar.UkRules();
+        var sys = TimeZoneInfo.FindSystemTimeZoneById("Europe/London");
+        for (int y = 2003; y <= 2030; y++)
+            foreach (var month in new[] { 3, 10 })
+                for (var t = new DateTimeOffset(y, month, 20, 0, 0, 0, TimeSpan.Zero); t.Month == month; t = t.AddMinutes(30))
+                    Assert.Equal(TimeZoneInfo.ConvertTime(t, sys).DateTime, TimeZoneInfo.ConvertTime(t, uk).DateTime);
+    }
 }

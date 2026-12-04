@@ -1,0 +1,102 @@
+using Ids.Classic.Paradox;
+
+namespace Ids.Classic.Db;
+
+/// <summary>Read-only access to the classic tables by parsing the Paradox files directly (no BDE).</summary>
+public sealed class FileClassicDatabase(string idsRoot) : IClassicDatabase
+{
+    private List<ClassicHistoryRow>? _history;
+    private readonly Dictionary<string, Dictionary<string, ClassicDataRow>> _data = new();
+    private Dictionary<string, ClassicCategoryRow>? _categories;
+
+    public string Root { get; } = idsRoot;
+
+    public ClassicHistoryRow? GetHistory(string market) => AllHistory().FirstOrDefault(h => h.Market == market);
+
+    public IReadOnlyList<ClassicHistoryRow> AllHistory() =>
+        _history ??= ParadoxTable.Open(ClassicPaths.Shared(Root, "History.DB")).Records().Select(ToHistory).ToList();
+
+    public ClassicDataRow? GetData(string market)
+    {
+        var table = ClassicPaths.DataTable(market);
+        if (!_data.TryGetValue(table, out var rows))
+        {
+            var path = ClassicPaths.Shared(Root, table + ".DB");
+            rows = File.Exists(path)
+                ? ParadoxTable.Open(path).Records()
+                    .Select(r => new ClassicDataRow(S(r["Market"]), B(r["Days"]), B(r["Weeks"]), B(r["Months"])))
+                    .ToDictionary(r => r.Market)
+                : new();
+            _data[table] = rows;
+        }
+        return rows.GetValueOrDefault(market);
+    }
+
+    private List<ClassicSymbolRow>? _symbols;
+    private HashSet<string>? _itemKeys;
+
+    public IReadOnlyList<ClassicSymbolRow> AllSymbols() => _symbols ??= LoadSymbols();
+
+    private List<ClassicSymbolRow> LoadSymbols() =>
+        ParadoxTable.Open(ClassicPaths.Private(Root, "symbols.DB")).Records()
+            .Select(r => new ClassicSymbolRow(S(r["IDSKey"]), (string?)r["Bridge Symbol"], S(r["Reuters Symbol"]),
+                r["Multiplier"] is int m ? (short)m : null))
+            .ToList();
+
+    public ClassicCategoryRow? GetCategory(string market)
+    {
+        _categories ??= ParadoxTable.Open(ClassicPaths.Shared(Root, "Category.DB")).Records()
+            .Select(r => new ClassicCategoryRow(S(r["Market"]), Sh(r["Category"]), Sh(r["Area"]), Sh(r["Type"]),
+                Sh(r["Sub group"]), Sh(r["Life company"]), Sh(r["Country"]), Sh(r["Currency"])))
+            .GroupBy(c => c.Market).ToDictionary(g => g.Key, g => g.First());
+        return _categories.GetValueOrDefault(market);
+    }
+
+    public IReadOnlySet<string> AllItemListKeys() => _itemKeys ??= LoadItemKeys();
+
+    private HashSet<string> LoadItemKeys() =>
+        ParadoxTable.Open(ClassicPaths.Shared(Root, "ItemList.DB")).Records().Select(r => S(r["Market"])).ToHashSet();
+
+    public void UpdatePrices(ClassicHistoryRow history, ClassicDataRow data) =>
+        throw new NotSupportedException("FileClassicDatabase is read-only; write through BdeClassicDatabase.");
+
+    public void InsertInstrument(ClassicHistoryRow history, ClassicDataRow data, ClassicCategoryRow category,
+        string itemListTitle, ClassicSymbolRow symbol) =>
+        throw new NotSupportedException("FileClassicDatabase is read-only; write through BdeClassicDatabase.");
+
+    public void Dispose() { }
+
+    /// <summary>Keeps the cached snapshot in step with a write made through BDE (which may not be on disk yet).</summary>
+    internal void ApplyUpdate(ClassicHistoryRow history, ClassicDataRow data)
+    {
+        var all = (List<ClassicHistoryRow>)AllHistory();
+        int i = all.FindIndex(h => h.Market == history.Market && h.Slot == history.Slot);
+        if (i >= 0) all[i] = history; else all.Add(history);
+        GetData(data.Market);
+        _data[ClassicPaths.DataTable(data.Market)][data.Market] = data;
+    }
+
+    internal void ApplyInsert(ClassicHistoryRow history, ClassicDataRow data, ClassicCategoryRow category,
+        string itemListTitle, ClassicSymbolRow symbol)
+    {
+        ApplyUpdate(history, data);
+        GetCategory(category.Market);
+        _categories![category.Market] = category;
+        (_itemKeys ??= LoadItemKeys()).Add(category.Market);
+        (_symbols ??= LoadSymbols()).Add(symbol);
+    }
+
+    internal static ClassicHistoryRow ToHistory(IReadOnlyDictionary<string, object?> r) => new(
+        S(r["Market"]), N(r["Slot"]), S(r["Title"]), (string?)r["Knight quote"], N(r["Factor"]), S(r["Bid prices"]),
+        D(r["Started"]), D(r["Updated"]), N(r["Highest price"]), N(r["Lowest price"]), D(r["Highest date"]), D(r["Lowest date"]),
+        S(r["Active"]), S(r["Lows"]), S(r["Highs"]), S(r["Closes"]), S(r["Opens"]), S(r["Volumes"]),
+        D(r["Daily from"]), D(r["Daily upto"]), B(r["Days"]),
+        D(r["Weekly from"]), D(r["Weekly upto"]), B(r["Weeks"]),
+        D(r["Monthly from"]), D(r["Monthly upto"]), B(r["Months"]));
+
+    private static string S(object? v) => v as string ?? "";
+    private static double N(object? v) => v is double d ? d : 0;
+    private static DateOnly D(object? v) => v is DateOnly d ? d : DateOnly.MinValue;
+    private static byte[] B(object? v) => v as byte[] ?? [];
+    private static short Sh(object? v) => v is int i ? (short)i : (short)0;
+}

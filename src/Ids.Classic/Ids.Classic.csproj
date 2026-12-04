@@ -7,4 +7,8 @@
   <PropertyGroup>
   </PropertyGroup>
 
+  <ItemGroup>
+    <InternalsVisibleTo Include="Ids.Classic.Bde" />
+    <InternalsVisibleTo Include="Ids.Classic.Tests" />
+  </ItemGroup>
 </Project>

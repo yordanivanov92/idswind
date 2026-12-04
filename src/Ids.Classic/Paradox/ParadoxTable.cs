@@ -31,7 +31,7 @@ public sealed class ParadoxTable
     {
         Path = path;
         _enc = Encoding.GetEncoding(1252);
-        _db = File.ReadAllBytes(path);
+        _db = ReadShared(path);
         _recSize = BinaryPrimitives.ReadUInt16LittleEndian(_db.AsSpan(0));
         _hdrSize = BinaryPrimitives.ReadUInt16LittleEndian(_db.AsSpan(2));
         int fileType = _db[4];
@@ -61,7 +61,17 @@ public sealed class ParadoxTable
 
         var mbPath = System.IO.Path.ChangeExtension(path, ".MB");
         if (!File.Exists(mbPath)) mbPath = System.IO.Path.ChangeExtension(path, ".mb");
-        _mb = File.Exists(mbPath) ? File.ReadAllBytes(mbPath) : null;
+        _mb = File.Exists(mbPath) ? ReadShared(mbPath) : null;
+    }
+
+    /// <summary>IdsWinV2 and BDE keep the tables open read/write; File.ReadAllBytes (FileShare.Read)
+    /// would then fail on Windows with a sharing violation (spike S2).</summary>
+    private static byte[] ReadShared(string path)
+    {
+        using var fs = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var buf = new byte[fs.Length];
+        fs.ReadExactly(buf);
+        return buf;
     }
 
     public static ParadoxTable Open(string dbPath) => new(dbPath);

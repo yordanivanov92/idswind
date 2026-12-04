@@ -1,0 +1,12 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <PlatformTarget>x86</PlatformTarget>
+    <InvariantGlobalization>false</InvariantGlobalization>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Ids.Core\Ids.Core.csproj" />
+    <ProjectReference Include="..\Ids.Classic\Ids.Classic.csproj" />
+    <ProjectReference Include="..\Ids.Classic.Bde\Ids.Classic.Bde.csproj" />
+  </ItemGroup>
+</Project>

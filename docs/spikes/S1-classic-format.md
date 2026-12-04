@@ -19,7 +19,7 @@ Screenshots: `/tmp/claude-0/s/715349276973/scratchpad/s1/` (not committed).
 | Window size | 30 slots (240 bytes), stored **inline** in the `History.DB` record (leader 240 + 10-byte pointer, offset 0) | all rows |
 | Window fill after a rewrite | **last 10 periods in the window, 20 empty** (mirrors the original). An empty window (all data in the main block) also draws | screenshots a_keep10, b_empty |
 | Main-block padding / 4-byte tail | **not needed**: main blocks written without trailing zero slots or tail draw in all three views | a_keep10, a_weekly, a_monthly |
-| `Factor` | no visible effect on drawing or tracking values. IDS chose it from the price level: `Factor = 10^(4 − floor(log10(highest price)))`, clamped to 1…10000 (LO: 68–858p → 100, 656–6550p → 10) | c_track (Factor 1 vs 100 identical) |
+| `Factor` | no visible effect on drawing or tracking values. IDS chose it from the price level: the largest power of 10 (1…10000) with price × Factor ≤ 65,535, i.e. a 16-bit range (LO Factor 1000: highs 2.1–65.5; Factor 10: 656–6,550; Factor 100 highs up to 858 grew after listing) | c_track (Factor 1 vs 100 identical) |
 | `Slot` | unique, 1…1888 over 1,858 rows; indexed (History.XG1) → new instruments use **max + 1** | — |
 | `Active` | `Yes` for instruments we keep current | 1,682 Yes / 176 No |
 | Name search ("Aprox. Name of Chart") | searches **`History.DB` Title** (History.XG0). `ItemList.DB` is the full IDS catalogue (30,292 titles, " *" = not held) and is not used by the search | "Cattles Hldgs Plc" (History only) is found; "Asda Group" (ItemList only) is not |
@@ -31,7 +31,7 @@ Screenshots: `/tmp/claude-0/s/715349276973/scratchpad/s1/` (not committed).
 - No main-block padding, no tail bytes.
 - Weekly and monthly are recomputed from the weekday series.
 - New instruments:
-  - `Factor` from the highest price, as above;
+  - `Factor` = largest power of 10 (1…10000) with highest price × Factor ≤ 65,535;
   - `Slot = max + 1`;
   - `Active = Yes`;
   - flags `Lows = Highs = Yes`, others `No`;
