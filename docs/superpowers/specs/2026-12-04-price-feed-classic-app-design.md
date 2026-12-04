@@ -65,8 +65,11 @@ data store.
     symbols are already Yahoo-style, e.g. `BARC.L`; `.FTSE` maps to `^FTSE`.
   - `Private.V20\Analysis.DB` / `folders.DB`: the "Analysed" tree of saved charts.
     `Analysis Stream` is an undecoded binary blob.
-- A Python Paradox reader that decodes all of the above exists in the session
-  scratchpad. It will be ported or used as a reference.
+- A Python Paradox reader that decodes all of the above is in `tools/paradox/px.py`.
+  It is the reference for the C# implementation.
+- The program folder also holds `idscomv2.exe` (the old IDS update client;
+  `download\pLog.txt` shows it receiving `UPDATE*.SQ1` files) and
+  `ReutersPriceServer.exe`. Both are evidence for spikes S2 and S3.
 
 ### 2.2 Live-price hook ("Price Tails")
 
@@ -208,11 +211,22 @@ All components live in one Windows tray application, **IDS Price Service**
 
 ### 7.3 Instrument matching and units
 
-- **Matching:**
-  - An existing instrument matches if its `symbols.DB` `Reuters Symbol` equals the Yahoo
-    symbol.
-  - `.FTSE` → `^FTSE`. The FTSE 250 Index is `MS,0441` → `^FTMC`.
-  - Ambiguous or duplicate matches are logged and treated as new.
+- **Matching (builder's call):** a **curated mapping file** (`mapping.csv`: Yahoo symbol →
+  IDS key, or "new"), checked into the repo and reviewed by the user before the first
+  backfill.
+  - **Seeding:**
+    - start from exact matches of the `symbols.DB` `Reuters Symbol` (dated April 2001);
+    - `.FTSE` → `^FTSE`, and `MS,0441` → `^FTMC`;
+    - then add renamed companies that are legally the same business, for example
+      BT `BT.L` → `BT-A.L`, National Grid `NGG.L` → `NG.L`, RBS `RBOS.L` → NatWest
+      `NWG.L`, Reckitt `RB.L` → `RKT.L`;
+    - then search the titles in `History.DB` for constituents missing from `symbols.DB`
+      (e.g. Aviva, Imperial Brands).
+  - **Exclusions:** predecessor companies with a different share basis are **not**
+    linked; they become new instruments. Example: Shell Transport & Trading ≠ Shell plc.
+  - **Overlap check:** a link is accepted only if the old and Yahoo prices over Sep–Oct
+    2003 agree after a single ratio, within 2%; otherwise the instrument is treated as
+    new. Where Yahoo has no 2003 data, it is also treated as new.
 - **Units:** prices are stored as Yahoo quotes them:
   - GBp (pence) for most London stocks and ETFs, as the old database does (Barclays ≈
     467 in 2003);
@@ -297,8 +311,19 @@ Uninstall restores the registry values.
 - **Log file:** a rolling log in `%LOCALAPPDATA%\IDS Price Service\logs`.
 - **Failures:** a failed instrument does not stop the others; it is retried next run and
   listed in "Open log".
-- **Sanity checks:** a daily move of more than 50% or a zero or negative price is held
-  back from the classic tables and logged.
+- **Sanity checks:**
+  - A zero or negative price is rejected.
+  - A daily move of more than 50% triggers a corporate-action check (Yahoo split events,
+    plus a re-fetch of recent history):
+    - if Yahoo's history changed, the instrument is re-synchronised per §7.3;
+    - otherwise the day is held back and logged.
+  - Held-back days are compared against the **re-fetched** history, not the last
+    accepted price, so an instrument can never freeze.
+- **Starting data check:** on first run the service verifies the classic tables are the
+  original IDS data: every `History.DB` row has `Updated` ≤ 2003-10-03, and the price
+  blobs decode cleanly. If not, it stops and asks for the original folders from
+  `idswin.zip`. The ChatGPT-edited copy mentioned in the client's notes is never used;
+  the user confirmed that extension was unsuccessful.
 
 ### 7.8 Testing
 
