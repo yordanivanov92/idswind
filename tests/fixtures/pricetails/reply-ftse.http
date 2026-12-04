@@ -1,0 +1,5 @@
+HTTP/1.0 200 OK
+Content-Type: text/html
+Content-Length: 154
+
+<html><body>Low  = 10850.00<br>High = 11100.00<br>Last = 11050.00<br>Close = 10939.70<br>Volume = 0<br>Date = 04/12/2026<br>Time = 12:30<br></body></html>

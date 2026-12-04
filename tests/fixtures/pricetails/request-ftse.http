@@ -1,0 +1,8 @@
+POST /cgi-bin/cod3.pl HTTP/1.0
+Host: 127.0.0.1
+Accept: www/source, text/html, video/mpeg, image/jpeg, image/x-tiff
+Accept: image/x-rgb, image/x-xbm, image/gif, */*, application/postscript
+Content-type: application/x-www-form-urlencoded
+Content-Length: 44
+
+exchange%3Dyahoo%5Feurope%26symbol%3D%2EFTSE
