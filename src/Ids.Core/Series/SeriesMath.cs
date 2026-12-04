@@ -42,8 +42,12 @@ public static class SeriesMath
 
     /// <summary>
     /// Median of new.mid / old.mid over common dates (mid = (low + high) / 2). Consistent when there
-    /// are at least 5 common days and every day's ratio is within 2% of the median.
+    /// are at least 5 common days and at least 75% of them are within 2% of the median: Yahoo's 2003
+    /// London data has flat placeholder bars and stray highs on otherwise identical series (spike S1/T9).
     /// </summary>
+    public const int OverlapMinDays = 5;
+    public const decimal OverlapTolerance = 0.02m, OverlapMinAgreeing = 0.75m;
+
     public static (decimal Ratio, bool Consistent, int Days) OverlapRatio(
         IReadOnlyList<HighLow> oldSeries, IReadOnlyList<HighLow> newSeries)
     {
@@ -61,7 +65,8 @@ public static class SeriesMath
         ratios.Sort();
         int c = ratios.Count;
         decimal median = c % 2 == 1 ? ratios[c / 2] : (ratios[c / 2 - 1] + ratios[c / 2]) / 2;
-        bool consistent = c >= 5 && ratios.All(r => Math.Abs(r / median - 1) <= 0.02m);
+        int agreeing = ratios.Count(r => Math.Abs(r / median - 1) <= OverlapTolerance);
+        bool consistent = c >= OverlapMinDays && agreeing >= OverlapMinAgreeing * c;
         return (median, consistent, c);
     }
 

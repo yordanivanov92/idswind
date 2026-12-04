@@ -152,6 +152,9 @@ public sealed class PriceStore : IDisposable
         "SELECT date, reason FROM held_days WHERE symbol=$s ORDER BY date",
         r => (ND(r, 0)!.Value, r.GetString(1)), ("$s", symbol));
 
+    public void RemoveHeldDay(string symbol, DateOnly date) =>
+        Exec("DELETE FROM held_days WHERE symbol=$s AND date=$d", ("$s", symbol), ("$d", D(date)));
+
     public void ClearHeldDays(string symbol) => Exec("DELETE FROM held_days WHERE symbol=$s", ("$s", symbol));
 
     // ---- meta ----

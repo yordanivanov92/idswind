@@ -72,7 +72,12 @@ public class SeriesMathTests
         Assert.True(r.Consistent);
         Assert.Equal(10, r.Days);
 
+        // one stray Yahoo bar in ten is tolerated (75% rule) ...
         yahoo[4] = new HighLow(dates[4], 418.2m * 1.05m, 428.2m * 1.05m);
+        Assert.True(SeriesMath.OverlapRatio(old, yahoo).Consistent);
+        // ... three are not: a different price path
+        yahoo[5] = new HighLow(dates[5], 418.2m * 0.95m, 428.2m * 0.95m);
+        yahoo[6] = new HighLow(dates[6], 418.2m * 1.04m, 428.2m * 1.04m);
         Assert.False(SeriesMath.OverlapRatio(old, yahoo).Consistent);
     }
 
