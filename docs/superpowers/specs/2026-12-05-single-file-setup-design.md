@@ -1,7 +1,7 @@
 # One-file setup for IDS Charting and IDS Price Service: design
 
-Date: 2026-12-05. Status: draft for the user's approval. Follows the phase A design
-(`2026-12-04-price-feed-classic-app-design.md`).
+Date: 2026-12-05. Status: draft, reviewed by a builder check; waiting for the user's approval.
+Follows the phase A design (`2026-12-04-price-feed-classic-app-design.md`).
 
 ## 1. Intent
 
@@ -43,6 +43,11 @@ The user chose (2026-12-05):
 - Making IDS Charting itself portable: it must live in `C:\IDSWin`, and BDE is machine-wide.
 - Code signing. Windows will show "Windows protected your PC" (*More info → Run anyway*) for a
   downloaded file, and "Unknown publisher" in the admin prompt; the manual says so.
+  - Setup removes the downloaded-file mark (`Zone.Identifier`) from the installed copy, so the
+    warning appears only once.
+  - **Smart App Control** (Windows 11 clean installs only) blocks unsigned programs outright.
+    Signing our file would not help, because IDS Charting and BDE are unsigned too. The manual
+    says how to check it and turn it off. A blocked file cannot detect this itself.
 - Updating itself over the internet.
 - Several Windows users on one PC each using IDS Charting. The service is per user, as today.
 - Removing IDS Charting or BDE on uninstall. They are the client's program and data, and they
@@ -80,9 +85,16 @@ settings (HKCU, AppData, desktop), which may belong to a different admin account
 ### 6.1 Machine part (elevated; skipped entirely if nothing is missing)
 
 1. **IDS Charting.**
-   - If `C:\IDSWin\IdsWinV2.exe` is missing, unpack the carried IDS folder to `C:\IDSWin`.
-   - If it exists, **leave every file as it is**. The only exceptions are steps 2 and 3, which
-     today's `setup-idswin.bat` also does.
+   - Unpack the carried IDS folder **only when `C:\IDSWin` does not exist or is empty**. It
+     goes into `C:\IDSWin.unpacking`, which is renamed to `C:\IDSWin` once complete. A
+     leftover `C:\IDSWin.unpacking` from an interrupted run is deleted and the unpack starts
+     again.
+   - If `C:\IDSWin` holds `IdsWinV2.exe`, **leave every file as it is**. The only exceptions
+     are steps 2 and 3, which today's `setup-idswin.bat` also does.
+   - If `C:\IDSWin` has other content but no `IdsWinV2.exe` (for example, data folders copied
+     by hand), **stop and change nothing**. The window says that `C:\IDSWin` holds something
+     other than IDS Charting and must be moved away first. Filling in missing files could pair
+     the client's changed tables with the original indexes and damage them.
 2. **Old engine files.** Move `IDAPI32.DLL`, `IDPDX32.DLL`, `IDR20009.DLL` and `BLW32.DLL` from
    `C:\IDSWin` to `C:\IDSWin\_old_bde`.
 3. **Lock-file folder and permissions.** Create `C:\IDSWin\NetDir`, and give *Users* modify
@@ -119,8 +131,21 @@ already passes: on an update, or after a repair that only needed per-user steps.
    - If an older copy is running, ask it to exit first. A named event is enough.
    - Program Files is no longer used. Nothing needs moving from the old kit, because the
      client has not installed it.
-2. **Price Tails and autostart:** the existing `Setup.Install`. The old Price Tails values are
-   kept for uninstalling, and the Run key points to the copied program.
+2. **IDS Charting's settings, Price Tails and autostart.**
+   - **First, IDS's own defaults.** Write every value IDS Charting writes on its first start,
+     but only where it is missing: the `Version 2.0` key with the field names `DDEHighField`
+     = `HI` and so on, separators, directories, `DDEService`/`DDETopic`, and the rest.
+     - The bench showed why. On a profile with no key, IdsWinV2's first start writes all 33
+       defaults, including the dead IDS host.
+     - With the key already holding the Price Tails values, it keeps them but writes **none**
+       of its defaults, which leaves today's bar without its field names.
+     - The full list was captured on the bench. These are the program's own defaults, not
+       client data.
+   - **Then** the existing `Setup.Install`: the old Price Tails values are kept for uninstalling,
+     and the Run key points to the copied program.
+   - **`Price Tails` = 1 is never removed.** It is left out of the backup, and uninstall leaves
+     it at 1, because without it every chart is blank, whether IDS Price Service is installed
+     or not.
 3. **Shortcuts.**
    - *IDS Charting* on the user's desktop and in the Start menu.
    - *IDS Price Service* in the Start menu. It starts the tray app if it isn't running.
@@ -140,6 +165,9 @@ already passes: on an update, or after a repair that only needed per-user steps.
    that: for example, a short-lived copy in `%TEMP%` that deletes the folder once the
    uninstaller has exited.
 5. Ask one question: **"Also delete the downloaded prices, logs and backups?"**, default **No**.
+   If the client says Yes and later installs again, the IDS tables still hold prices the old
+   install wrote. The new install then refuses to write ("not the original IDS data") until
+   they choose *Start again from the original IDS data* (§6.6).
 
 It leaves `C:\IDSWin`, BDE and the price helper's registration in place, so IDS Charting keeps
 working with the prices already written.
@@ -169,9 +197,35 @@ working with the prices already written.
   setup window.
 - **No arguments, run from the installed location:** the tray app, as today.
 - **Started from elsewhere, same version already installed:** show the setup window as a
-  repair. It says "Already installed" and offers **Repair** and **Close**.
+  repair. It says "Already installed" and offers **Repair**, **Start again from the original
+  IDS data** (§6.6) and **Close**.
 - `--setup-machine <log path>` is the elevated part. `--uninstall` is uninstall. The existing
   `--install` stays, for the bench scripts.
+
+### 6.6 Start again from the original IDS data
+
+This replaces the manual's "fresh start", which needed `idswin.zip`. It is offered in the setup
+window when setup is already installed (§6.5), behind a confirmation:
+
+> This replaces IDS Charting's data with the original from 2003. Anything saved in IDS Charting
+> since the install, such as new analyses, is lost. A backup is made first.
+
+It then:
+1. exits the tray app and checks that IDS Charting is closed;
+2. backs up `Shared` and `Private.V20` into the service's backups folder, like the backup
+   before an update;
+3. replaces both folders from the carried copy, through `.unpacking` folders and a rename;
+4. clears the service's record of what it wrote to the tables, so the next update writes every
+   price again from the store;
+5. restarts the tray app.
+
+It needs no administrator rights, because `C:\IDSWin` is user-writable after the machine part.
+
+### 6.7 The manual
+
+The setup file carries the manual as HTML, generated at build time from `MANUAL.md`. Setup
+installs it next to the program. The setup window ("How to use it") and the tray menu
+(**Manual**) open it in the browser. The setup file is then the only thing the client receives.
 
 ## 7. Building it
 
@@ -198,7 +252,9 @@ working with the prices already written.
 | BDE config file reader/writer. Format as seen in the bench's file: a folder is `03 00 00 00` + name + `00` + `01 00`, its entries, then `02 00`; a value is `03 00 01 00` + name + `00` + `04 00` + text + `00`. Change one value, keep the rest byte for byte | `Ids.Classic.Bde` (pure, no BDE needed) | unit tests: the bench's 81-byte file round-trips; changing NET DIR gives the expected bytes; an unknown file is refused, not rewritten |
 | Setup checks: what is missing, so whether a prompt is needed | `Ids.Service` | unit tests with fake registry and folders |
 | Machine steps, user steps, uninstall | `Ids.Service` (logic) + `IdsPriceService` (window, elevation, shortcuts) | unit tests for the logic; the Wine bench for the rest |
-| Payload unpacking: never over an existing `C:\IDSWin` | `Ids.Service` | unit test on a temp folder |
+| Payload unpacking: only into an absent or empty `C:\IDSWin`, via `.unpacking` and a rename; stop on foreign content | `Ids.Service` | unit tests on a temp folder (absent, empty, IDS there, foreign content, leftover `.unpacking`) |
+| IDS default settings written only where missing; `Price Tails` kept out of the backup and never removed | `Ids.Service` | unit tests with a fake registry: new profile, existing profile, uninstall |
+| Start again from the original data | `Ids.Service` | unit test on a temp folder: backup made, folders replaced, write record cleared |
 | Uninstall entry values | `Ids.Service` | unit test with a fake registry |
 | End to end | `tests/wine/setup.sh` (new) | see below |
 
@@ -209,8 +265,12 @@ working with the prices already written.
    - After the first update: charts drawn, and today's bar during market hours.
 2. Run it again. Expect no machine part and "Already installed".
 3. Run it with an existing `C:\IDSWin` holding a marker file. Expect the marker untouched.
-4. Uninstall. Expect the settings restored, the program folder gone, and `C:\IDSWin` still
-   there.
+4. Uninstall. Expect the settings restored, `Price Tails` still 1, the program folder gone,
+   and `C:\IDSWin` still there.
+5. With a new profile (no IDS key): install, then start IDS Charting. Expect all of IDS's
+   defaults present and the Price Tails values intact.
+6. *Start again from the original IDS data.* Expect a backup, the original tables back, and
+   the next update writing every price again.
 
 Wine reports Windows 10 Pro (build 19043) to programs, so the bench is a Windows 10 run. Wine
 has no UAC, so the admin prompt itself is checked only on a real PC (TESTING.md).
@@ -227,6 +287,10 @@ has no UAC, so the admin prompt itself is checked only on a real PC (TESTING.md)
 
 ## 10. Left to the builder
 
+- What to do when setup is started with *Run as administrator*. Its HKCU may then belong to
+  another account: refuse with "please double-click it instead", or carry on only when the
+  elevated user is the signed-in user.
+- The HTML conversion of the manual (a build step or a library).
 - How the payload is embedded (embedded resources or a separate bundled file) and unpacked.
   Unpack straight to the destination; no temp copy of 100 MB is needed.
 - The window's exact layout and wording (in the manual's plain style), and the version
