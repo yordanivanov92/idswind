@@ -110,7 +110,7 @@ Price Tails fetched live prices from an IDS server that no longer exists.
 | The dot is red | Hover over it for the reason, run *Self-test*, then *Export logs* and send the zip |
 | No bar for today / the "Today" panel is empty | Only while the market is open, on a chart whose last day is the previous weekday. Check *View > DDE Setup > Enable DCOM Price Server* is ticked; *Self-test* checks the live-price link |
 | Nothing happens when IDS Price Service is started | It is already running: its dot is by the clock, perhaps hidden under the ^ arrow |
-| A chart has one very long bar | Yahoo sometimes sends a bad price; the service holds back a day that moves more than 50% and is not confirmed the next day, but smaller bad prices get through |
+| A chart has one very long bar | Yahoo sometimes sends a bad price. The service trims a high or low far outside the day's open and close, and holds back a day that moves more than 50% unless the next day confirms it. Smaller errors get through: please report them |
 
 ## Building the IdsPriceService folder (developer)
 

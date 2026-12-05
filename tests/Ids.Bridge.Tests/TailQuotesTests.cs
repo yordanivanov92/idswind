@@ -106,6 +106,21 @@ public sealed class TailQuotesTests : IDisposable
     }
 
     [Fact]
+    public async Task Bad_print_in_todays_high_is_trimmed_like_the_daily_bars()
+    {
+        var days = new List<DailyBar>();
+        for (var d = new DateOnly(2026, 11, 20); d < new DateOnly(2026, 12, 4); d = d.AddDays(1))
+            if (d.DayOfWeek is not (DayOfWeek.Saturday or DayOfWeek.Sunday))
+                days.Add(new DailyBar(d, 10900m, 10950m, 10850m, 10920m, null));
+        _temp.Store.UpsertDailyBars("^FTSE", days);
+        _yahoo.Quote = s => Fixtures.Ftse with { Symbol = s, DayHigh = 13000m };
+
+        var q = await _tails.ForRequestAsync(".FTSE", default);
+
+        Assert.Equal((11050m, 10850m), (q!.DayHigh, q.DayLow));   // cut back to max(open, last)
+    }
+
+    [Fact]
     public async Task Unknown_symbols_never_reach_Yahoo()
     {
         Assert.Null(await _tails.ForRequestAsync("XYZ.L", default));

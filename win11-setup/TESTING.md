@@ -128,8 +128,16 @@ page).
     charts. The dot's tooltip counts these days.
   - If Yahoo never corrects such a day, it stays held back, and the count never goes back to 0.
     This is harmless.
-- **Smaller bad prices get through.** A day that is wrong by less than 50% shows as a long bar.
-  Tell me if you see these often; a stricter filter is possible.
+- **Bad highs and lows are trimmed.** Yahoo sometimes sends a day whose high or low is far
+  outside that day's open and close (Barclays, 23 March 2026: open 365, close 382, high 507).
+  - In the charts, such a high or low is cut back to the open or close. This applies when it is
+    more than 5% away and more than 6 times the share's usual daily range in the surrounding
+    weeks.
+  - Genuine wild days, such as the March 2020 crash, are kept, because the days around them were
+    wild too. Today's live bar is trimmed the same way.
+  - The log lists each trim ("bad prices trimmed in the charts"). The downloaded prices
+    themselves are kept as Yahoo sent them.
+  - Smaller bad prices still get through as a long bar. Tell me if you see one that looks wrong.
 - **Which IDS instrument a symbol updates** is fixed by `mapping.csv` when the service first
   runs. A few companies could not be matched for certain and were added as new instruments
   (the old ones keep their 2003 data): Big Yellow (BYG), Close Brothers (CBG), Great Portland

@@ -35,7 +35,8 @@ public sealed class ClassicDeferredException(string reason) : Exception(reason);
 /// <item>otherwise a move of more than 50% against the last accepted day is held back unless Yahoo's next
 ///   day confirms the new level (so a genuine crash is accepted a day later and nothing freezes);</item>
 /// <item>the classic sink is called when the store holds days it has not written yet (or after a resync,
-///   or always in Backfill mode); a failed classic write is retried on the next run.</item>
+///   or always in Backfill mode), with bad highs and lows trimmed (<see cref="BadPrints"/>); a failed
+///   classic write is retried on the next run.</item>
 /// </list>
 /// </summary>
 public sealed class SyncEngine(
@@ -205,13 +206,26 @@ public sealed class SyncEngine(
         var last = store.GetLastDailyDate(symbol);
         if (last is null) return;
         var done = store.GetMeta(ClassicDoneKey(symbol));
-        bool due = mode == SyncMode.Backfill
-            || !DateOnly.TryParseExact(done, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var doneDate)
-            || doneDate < last.Value;
+        var written = DateOnly.TryParseExact(done, "yyyy-MM-dd", CultureInfo.InvariantCulture, DateTimeStyles.None, out var doneDate)
+            ? doneDate : (DateOnly?)null;
+        bool due = mode == SyncMode.Backfill || written is null || written < last.Value;
         if (!due) return;
         var instrument = store.GetInstruments().First(i => i.Symbol.Equals(symbol, StringComparison.OrdinalIgnoreCase));
-        classic!.Apply(instrument, store.GetDailyBars(symbol));
+        var history = BadPrints.Clean(store.GetDailyBars(symbol), out var trims);
+        classic!.Apply(instrument, history);
         store.SetMeta(ClassicDoneKey(symbol), last.Value.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
+        LogTrims(symbol, trims.Where(t => written is null || t.Date > written).ToList());
+    }
+
+    /// <summary>The cuts among the days written for the first time (every run re-cleans the whole history).</summary>
+    private void LogTrims(string symbol, List<BadPrints.Trim> trims)
+    {
+        if (trims.Count == 0) return;
+        const int shown = 5;
+        var list = string.Join(", ", trims.Take(shown).Select(t => string.Create(CultureInfo.InvariantCulture,
+            $"{t.Date:yyyy-MM-dd} {t.Side} {t.From:0.####} to {t.To:0.####}")));
+        log.LogInformation("{Symbol}: bad prices trimmed in the charts: {List}{More}", symbol, list,
+            trims.Count > shown ? $" and {trims.Count - shown} more" : "");
     }
 
     private void UpdateCurrency(Instrument instrument, string currency)

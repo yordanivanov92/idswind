@@ -314,6 +314,20 @@ public sealed class SyncEngineTests : IDisposable
     }
 
     [Fact]
+    public async Task Classic_tables_get_bad_prints_trimmed_but_the_store_keeps_yahoos_prices()
+    {
+        Universe("BARC.L");
+        var spike = new DateOnly(2026, 3, 23);
+        _provider.Bars["BARC.L"] = FakeProvider.Weekdays(new DateOnly(2026, 1, 1), Fri, _ => 500m)
+            .Select(b => b.Date == spike ? b with { High = 600m } : b).ToList();
+
+        await Run(SyncMode.Backfill);
+
+        Assert.Equal(600m, _store.GetDailyBars("BARC.L", spike, spike).Single().High);
+        Assert.Equal(500m, _classic.Calls.Single().History.Single(b => b.Date == spike).High);
+    }
+
+    [Fact]
     public async Task Without_a_classic_sink_only_the_store_is_updated()
     {
         Universe("BARC.L");
