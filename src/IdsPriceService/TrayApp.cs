@@ -22,7 +22,8 @@ namespace IdsPriceService;
 /// <list type="bullet">
 /// <item>the daily update (17:30 London on weekdays, catch-up at start-up), finished once IDS Charting is closed;</item>
 /// <item>the Price Tails bridge, and ticking "Enable DCOM Price Server" once per IDS Charting session;</item>
-/// <item>the menu: Update now, Self-test, Export logs, Edit ETF list, Open log, Exit.</item>
+/// <item>the menu: Update now, Self-test, Export logs, Edit ETF list, Manual, Open log, Exit;</item>
+/// <item>exiting when setup or uninstall asks (<see cref="AppSignal"/>).</item>
 /// </list>
 /// </summary>
 internal sealed class TrayApp : ApplicationContext
@@ -57,6 +58,8 @@ internal sealed class TrayApp : ApplicationContext
     private nint _tailsWindow;
     private DateTime _tailsSeen;
     private bool _tailsHandled;
+    private bool _exiting;
+    private EventWaitHandle? _exitSignal;
 
     public TrayApp(ServicePaths paths, ServiceSettings settings, FileLoggerProvider logs, ILogger log)
     {
@@ -114,6 +117,7 @@ internal sealed class TrayApp : ApplicationContext
         menu.Items.Add("Self-test", null, async (_, _) => await SelfTestAsync());
         menu.Items.Add("Export logs", null, (_, _) => ExportLogs());
         menu.Items.Add("Edit ETF list", null, (_, _) => EditEtfs());
+        menu.Items.Add("Manual", null, (_, _) => OpenManual());
         menu.Items.Add("Open log", null, (_, _) => OpenLog());
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => Exit());
@@ -121,6 +125,12 @@ internal sealed class TrayApp : ApplicationContext
         _icon.DoubleClick += (_, _) => OpenLog();
 
         SystemEvents.SessionEnding += OnSessionEnding;
+        var ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
+        _exitSignal = AppSignal.Listen(() => ui.Post(_ =>
+        {
+            _log.LogInformation("Asked to exit by setup or uninstall");
+            Exit();
+        }, null));
         _scheduleTimer.Tick += (_, _) => CheckSchedule();
         _tailsTimer.Tick += async (_, _) => await WatchTailsAsync();
         _scheduleTimer.Start();
@@ -297,6 +307,21 @@ internal sealed class TrayApp : ApplicationContext
         Balloon("ETF list", "Save the file; the next update adds new ETFs with 12 months of history.");
     }
 
+    private void OpenManual()
+    {
+        var manual = Path.Combine(AppContext.BaseDirectory, "manual.html");
+        try
+        {
+            if (!File.Exists(manual)) File.WriteAllText(manual, UserSetup.ManualHtml());
+            Process.Start(new ProcessStartInfo(manual) { UseShellExecute = true });
+        }
+        catch (Exception e)
+        {
+            _log.LogWarning("Cannot open the manual {Path} ({Reason})", manual, e.Message);
+            Balloon("Manual", $"The manual could not be opened: {e.Message}", ToolTipIcon.Warning);
+        }
+    }
+
     private void OpenLog()
     {
         var file = _logs.TodaysFile;
@@ -306,6 +331,8 @@ internal sealed class TrayApp : ApplicationContext
 
     private void Exit()
     {
+        if (_exiting) return;
+        _exiting = true;
         _log.LogInformation("IDS Price Service stopping");
         StopUpdate(StopWaitOnExit);
         _scheduleTimer.Stop();
@@ -369,6 +396,7 @@ internal sealed class TrayApp : ApplicationContext
         if (disposing)
         {
             SystemEvents.SessionEnding -= OnSessionEnding;
+            _exitSignal?.Dispose();
             _stop.Cancel();
             _icon.Dispose();
             _scheduleTimer.Dispose();

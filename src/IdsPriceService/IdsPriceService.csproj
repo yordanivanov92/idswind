@@ -8,11 +8,35 @@
     <PlatformTarget>x86</PlatformTarget>
     <AssemblyName>IdsPriceService</AssemblyName>
     <Product>IDS Price Service</Product>
+    <SetupVersion Condition="'$(SetupVersion)' == ''">1.0.0</SetupVersion>
+    <Version>$(SetupVersion)</Version>
   </PropertyGroup>
+
+  <!-- One self-contained file (setup spec 7): the native SQLite library is inside it too. -->
+  <PropertyGroup Condition="'$(RuntimeIdentifier)' == 'win-x86'">
+    <PublishSingleFile>true</PublishSingleFile>
+    <SelfContained>true</SelfContained>
+    <IncludeNativeLibrariesForSelfExtract>true</IncludeNativeLibrariesForSelfExtract>
+    <EnableCompressionInSingleFile>true</EnableCompressionInSingleFile>
+    <DebugType>embedded</DebugType>
+  </PropertyGroup>
+
   <ItemGroup>
     <ProjectReference Include="..\Ids.Service\Ids.Service.csproj" />
+    <PackageReference Include="Markdig" Version="0.*" />
   </ItemGroup>
+
   <ItemGroup>
-    <None Include="..\..\config\mapping.csv" Link="mapping.csv" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+    <EmbeddedResource Include="..\..\config\mapping.csv" LogicalName="mapping.csv" />
+    <EmbeddedResource Include="..\..\windows-setup\MANUAL.md" LogicalName="MANUAL.md" Condition="Exists('..\..\windows-setup\MANUAL.md')" />
+    <EmbeddedResource Include="..\..\win11-setup\MANUAL.md" LogicalName="MANUAL.md" Condition="!Exists('..\..\windows-setup\MANUAL.md')" />
+  </ItemGroup>
+
+  <!-- The client's IDS folder and BDE: only when the build is given them (tools/build-setup.sh, from .local/).
+       Such a build contains the client's program and data and must never be uploaded anywhere. -->
+  <ItemGroup Condition="'$(IdsPayloadDir)' != ''">
+    <EmbeddedResource Include="$(IdsPayloadDir)\idswin.zip" LogicalName="payload/idswin.zip" />
+    <EmbeddedResource Include="$(IdsPayloadDir)\bde.zip" LogicalName="payload/bde.zip" />
+    <EmbeddedResource Include="$(IdsPayloadDir)\bde-registry.json" LogicalName="payload/bde-registry.json" />
   </ItemGroup>
 </Project>

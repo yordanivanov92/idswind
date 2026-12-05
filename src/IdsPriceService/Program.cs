@@ -5,6 +5,9 @@ namespace IdsPriceService;
 
 internal static class Program
 {
+    /// <summary>This program's version (set by the build: tools/build-setup.sh passes SetupVersion).</summary>
+    public static Version Version { get; } = typeof(Program).Assembly.GetName().Version ?? new Version(1, 0, 0);
+
     /// <summary>
     /// No arguments: the tray app (one per user). The install scripts call:
     /// <list type="bullet">
