@@ -63,6 +63,9 @@ public static class PriceServerSwitch
         return result;
     }
 
+    /// <summary>The DDE Setup form's window, 0 when IdsWinV2 is not running. A new value means a new program session.</summary>
+    public static nint ProgramWindow() => FindWindowW(FormClass, null);
+
     /// <summary>True when IdsWinV2 runs and the box is ticked; null when the program is not running.</summary>
     public static bool? IsOn()
     {

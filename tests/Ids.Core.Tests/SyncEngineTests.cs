@@ -295,6 +295,25 @@ public sealed class SyncEngineTests : IDisposable
     }
 
     [Fact]
+    public async Task Deferred_classic_write_is_not_a_failure_and_is_written_next_run()
+    {
+        Universe("BARC.L", "RR.L");
+        _provider.Bars["BARC.L"] = FakeProvider.Weekdays(new DateOnly(2026, 1, 1), Fri, _ => 500m);
+        _provider.Bars["RR.L"] = FakeProvider.Weekdays(new DateOnly(2026, 1, 1), Fri, _ => 900m);
+        _classic.DeferNext = 2;
+
+        var first = await Run(SyncMode.Backfill);
+        Assert.Equal((0, 2, 2), (first.Failed, first.Deferred, first.Added));
+        Assert.Empty(first.Errors);
+        Assert.Empty(_classic.Calls);
+
+        var second = await Run();
+        Assert.Equal((0, 0), (second.Failed, second.Deferred));
+        Assert.Equal(2, _classic.Calls.Count);
+        Assert.Equal(2, _provider.Calls.Count);   // no second fetch
+    }
+
+    [Fact]
     public async Task Without_a_classic_sink_only_the_store_is_updated()
     {
         Universe("BARC.L");

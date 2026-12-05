@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>WinExe</OutputType>
+    <TargetFramework>net10.0-windows</TargetFramework>
+    <UseWindowsForms>true</UseWindowsForms>
+    <EnableWindowsTargeting>true</EnableWindowsTargeting>
+    <!-- BDE is 32-bit, so the whole service is. -->
+    <PlatformTarget>x86</PlatformTarget>
+    <AssemblyName>IdsPriceService</AssemblyName>
+    <Product>IDS Price Service</Product>
+  </PropertyGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Ids.Service\Ids.Service.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <None Include="..\..\config\mapping.csv" Link="mapping.csv" CopyToOutputDirectory="PreserveNewest" CopyToPublishDirectory="PreserveNewest" />
+  </ItemGroup>
+</Project>

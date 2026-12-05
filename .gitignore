@@ -7,3 +7,4 @@ __pycache__/
 *.user
 .vs/
 TestResults/
+win11-setup/IdsPriceService/

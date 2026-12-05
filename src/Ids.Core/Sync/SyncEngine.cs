@@ -11,13 +11,18 @@ namespace Ids.Core.Sync;
 
 public enum SyncMode { Backfill, Daily }
 
-public sealed record SyncReport(int Updated, int Added, int Failed, int Held, int Resynced, IReadOnlyList<string> Errors);
+/// <summary>Deferred: classic writes put off because the classic program was opened (written on a later run).</summary>
+public sealed record SyncReport(int Updated, int Added, int Failed, int Held, int Resynced, IReadOnlyList<string> Errors, int Deferred = 0);
 
 /// <summary>Where the store's history goes next (the classic tables). Called with the instrument's FULL store history.</summary>
 public interface IClassicSink
 {
     void Apply(Instrument instrument, IReadOnlyList<DailyBar> fullHistory);
 }
+
+/// <summary>Thrown by a sink that must not write now (the classic program is open). Not a failure: the instrument's
+/// classic write stays due and happens on a later run.</summary>
+public sealed class ClassicDeferredException(string reason) : Exception(reason);
 
 /// <summary>
 /// Brings every universe instrument's store history up to the last completed London session, then hands
@@ -60,7 +65,7 @@ public sealed class SyncEngine(
         var today = LondonCalendar.ToLondonDate(now);
         var entries = await universe(ct);
         var known = store.GetInstruments().ToDictionary(i => i.Symbol, StringComparer.OrdinalIgnoreCase);
-        int updated = 0, added = 0, failed = 0, held = 0, resynced = 0;
+        int updated = 0, added = 0, failed = 0, held = 0, resynced = 0, deferred = 0;
         var errors = new List<string>();
         log.LogInformation("{Mode} sync of {Count} instruments up to {To}", mode, entries.Count, to);
 
@@ -85,6 +90,10 @@ public sealed class SyncEngine(
                     ApplyClassic(instrument.Symbol, mode);
                 }
             }
+            catch (ClassicDeferredException)
+            {
+                deferred++;
+            }
             catch (Exception e) when (!(e is OperationCanceledException && ct.IsCancellationRequested))
             {
                 failed++;
@@ -93,9 +102,10 @@ public sealed class SyncEngine(
             }
         }
 
-        var report = new SyncReport(updated, added, failed, held, resynced, errors);
+        var report = new SyncReport(updated, added, failed, held, resynced, errors, deferred);
         log.LogInformation("Sync done: {Updated} updated, {Added} added, {Resynced} resynced, {Held} held days, {Failed} failed",
             updated, added, resynced, held, failed);
+        if (deferred > 0) log.LogInformation("{Deferred} classic updates wait until IDS Charting is closed", deferred);
         return report;
     }
 

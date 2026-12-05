@@ -40,10 +40,12 @@ public sealed class FakeClassicSink : IClassicSink
 {
     public List<(Instrument Instrument, IReadOnlyList<DailyBar> History)> Calls { get; } = new();
     public int FailNext { get; set; }
+    public int DeferNext { get; set; }
 
     public void Apply(Instrument instrument, IReadOnlyList<DailyBar> fullHistory)
     {
         if (FailNext > 0) { FailNext--; throw new IOException("table is locked"); }
+        if (DeferNext > 0) { DeferNext--; throw new ClassicDeferredException("IDS Charting was opened"); }
         Calls.Add((instrument, fullHistory));
     }
 }
