@@ -1,4 +1,6 @@
+using System.Diagnostics;
 using Ids.Service;
+using Ids.Service.Setup;
 using Microsoft.Extensions.Logging;
 
 namespace IdsPriceService;
@@ -8,13 +10,19 @@ internal static class Program
     /// <summary>This program's version (set by the build: tools/build-setup.sh passes SetupVersion).</summary>
     public static Version Version { get; } = typeof(Program).Assembly.GetName().Version ?? new Version(1, 0, 0);
 
+    /// <summary>The version of the installed copy, or null when there is none.</summary>
+    private static Version? InstalledVersion(InstallPaths p) =>
+        File.Exists(p.Exe) && Version.TryParse(FileVersionInfo.GetVersionInfo(p.Exe).FileVersion, out var v) ? v : null;
+
     /// <summary>
-    /// No arguments: the tray app (one per user). The install scripts call:
+    /// One file for everything (setup spec 6.5):
     /// <list type="bullet">
-    /// <item><c>--install</c>: point Price Tails at the bridge (old values kept) and start with Windows;</item>
-    /// <item><c>--uninstall</c>: put the old Price Tails values back and stop starting with Windows.</item>
+    /// <item>run from the installed folder with no arguments: the tray app (one per user);</item>
+    /// <item>run from anywhere else: the setup window (install, repair, or "a newer version is installed");</item>
+    /// <item><c>--setup-machine &lt;logs&gt;</c>: the elevated machine part of setup;</item>
+    /// <item><c>--uninstall</c>: Settings → Apps → Uninstall;</item>
+    /// <item><c>--install</c>: only the Price Tails settings and autostart (used by the bench scripts).</item>
     /// </list>
-    /// Exit code 0 on success.
     /// </summary>
     [STAThread]
     private static int Main(string[] args)
@@ -25,15 +33,35 @@ internal static class Program
         using var logs = new FileLoggerProvider(paths.Logs, TimeProvider.System);
         var log = logs.CreateLogger("service");
 
-        switch (args.FirstOrDefault()?.ToLowerInvariant())
+        var installed = InstallPaths.Default;
+        var mode = Install.Decide(args, Environment.ProcessPath!, installed.Exe, Version, InstalledVersion(installed));
+        switch (mode)
         {
-            case "--install":
+            case LaunchMode.LegacyInstall:
                 return Setup.Install(settings, Environment.ProcessPath!, log);
-            case "--uninstall":
-                return Setup.Uninstall(log);
+            case LaunchMode.MachineSetup:
+                return Elevation.MachinePart(args.ElementAtOrDefault(1) ?? paths.Logs);
+            case LaunchMode.Uninstall:
+                Application.EnableVisualStyles();
+                return new UserSetup(log).Uninstall(installed);
+            case LaunchMode.Setup or LaunchMode.Repair or LaunchMode.NewerInstalled:
+                Application.EnableVisualStyles();
+                Application.SetCompatibleTextRenderingDefault(false);
+                Application.SetHighDpiMode(HighDpiMode.SystemAware);
+                log.LogInformation("IDS Setup {Version} started ({Mode})", Version.ToString(3), mode);
+                Application.Run(new SetupWindow(mode, paths, settings, log, InstalledVersion(installed)));
+                return 0;
         }
 
-        using var single = new Mutex(true, @"Local\IDS Price Service", out var first);
+        // The tray app. Its price list is written by setup; a copy started elsewhere writes its own.
+        if (settings.MappingFile is null && !File.Exists(settings.Mapping))
+        {
+            using var mapping = UserSetup.Resource(UserSetup.MappingResource);
+            using var file = File.Create(settings.Mapping);
+            mapping.CopyTo(file);
+        }
+
+        using var single = new Mutex(true, AppSignal.RunningMutex, out var first);
         if (!first) return 0;   // already running: its icon is by the clock
 
         Application.EnableVisualStyles();
