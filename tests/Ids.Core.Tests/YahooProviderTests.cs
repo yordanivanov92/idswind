@@ -100,7 +100,7 @@ public class YahooProviderTests
         var (p, _) = Make((_, _) => FakeHandler.Fixture("barc-quote.json"));
         var q = await p.GetQuoteAsync("BARC.L", Ct);
         Assert.Equal(new Quote("BARC.L", 416.6m, 416.6m, 410.0m, 410.45m,
-            DateTimeOffset.FromUnixTimeSeconds(1796383935)), q);
+            DateTimeOffset.FromUnixTimeSeconds(1796383935), 415.05m, 5404180), q);
     }
 
     [Fact]

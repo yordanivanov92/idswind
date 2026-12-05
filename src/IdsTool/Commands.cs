@@ -28,10 +28,10 @@ internal static class Commands
         return o;
     }
 
-    private static string DefaultStore => Path.Combine(
+    internal static string DefaultStore => Path.Combine(
         Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), "IDS Price Service", "prices.db");
 
-    private static YahooProvider Yahoo() => new(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, TimeProvider.System, TimeSpan.FromSeconds(1));
+    internal static YahooProvider Yahoo() => new(new HttpClient { Timeout = TimeSpan.FromSeconds(30) }, TimeProvider.System, TimeSpan.FromSeconds(1));
 
     public static async Task<int> BuildMapping(string[] args)
     {

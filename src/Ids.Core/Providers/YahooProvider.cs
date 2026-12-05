@@ -66,7 +66,9 @@ public sealed class YahooProvider(HttpClient http, TimeProvider clock, TimeSpan 
         var bars = IntradayBars(result);
         var sessionDate = LondonCalendar.ToLondonDate(time);
         decimal? open = bars.FirstOrDefault(b => LondonCalendar.ToLondonDate(b.Time) == sessionDate)?.Open;
-        return new Quote(symbol, last, Field("regularMarketDayHigh") ?? last, Field("regularMarketDayLow") ?? last, open, time);
+        long? volume = Field("regularMarketVolume") is { } v ? (long)v : null;
+        return new Quote(symbol, last, Field("regularMarketDayHigh") ?? last, Field("regularMarketDayLow") ?? last, open, time,
+            Field("previousClose") ?? Field("chartPreviousClose"), volume);
     }
 
     private static List<IntradayBar> IntradayBars(JsonElement result)

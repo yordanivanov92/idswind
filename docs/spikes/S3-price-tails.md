@@ -17,8 +17,21 @@ server (`ReutersPriceServer.PriceServer`, CLSID `{040EB72F-A3CA-494E-ACA3-BC1752
      bench; a Delphi server also registers itself whenever it runs).
    - **The tick is not saved.** `DCOM Server Machine` is saved, but the checkbox starts unticked
      in every session. Without it there are no tails at all, in Internet and in DDE mode.
-   - The hidden `TDDEForm` window ("DDEForm") exists from startup, so a helper can tick the
-     box with the checkbox's `BN_CLICKED` notification (to be proved in Task 12).
+   - **Automating the tick (Task 12, proved on the bench).** The hidden `TDDEForm` window
+     ("DDEForm") exists from startup, but VCL creates the check box's own window only when the
+     dialog is first shown. `PriceServerSwitch` (in `Ids.Bridge`) therefore:
+     1. posts `WM_COMMAND` with the "DDE Setup" menu command id to the main form
+        (`TIDSMainForm`), which opens the dialog;
+     2. posts `BN_CLICKED` for the `TCheckBox` "Enable DCOM Price Server" to its parent. VCL
+        hands it to the box and runs its OnClick, which starts `ReutersPriceServer.exe -Embedding`;
+     3. clicks the dialog's `Close` button the same way.
+
+     It takes about 1.5 s, and the dialog shows only briefly. If the dialog has been shown before,
+     the box already exists and only step 2 is needed.
+   - **The menu command id** is read from the main menu (`GetMenu`, then find "DDE Setup"). Wine 9
+     cannot read another process's menu (the item count is -1), so on the bench the id is given:
+     `IdsTool tails-enable --menu-id 118`. The id comes from `WINEDEBUG=+menu`. It cannot be counted
+     from the form resource: 23 ids are used before the main form's menus.
 2. On every chart draw the program passes the settings to the server: Internet or DDE, host
    (`DDEServerHostAddress`), URL (`DDEServerURL`), post data (`DDEPostData`), the symbol and
    the items factor. The symbol is the chart's **`symbols.DB` Reuters Symbol** when
@@ -74,9 +87,14 @@ The parser is in `ReutersPriceServer.exe` at 0x451380, and its caller is at 0x45
 
 - **Status panel.** The "Today" panel shows `12:30, +110 at 11050. Low: 10850, High: 11100.
   (Delayed Price)` in red.
-- **Chart ends before today** (the normal case during market hours): a **plain bar from Low
-  to High** is drawn after the last stored day, with no open/close ticks.
-- **Chart already holds today:** only a dot at Last.
+- **Chart ends on the PC's previous weekday** (the normal case during market hours): a **plain
+  bar from Low to High** is drawn after the last stored day, with no open/close ticks. Proved with
+  the live bridge (`tests/wine/tails.sh`) for a Friday after Thursday and a Monday after Friday.
+- **Otherwise** (the chart already holds today, or ends earlier, e.g. Thursday seen on a
+  Saturday): only a dot at Last.
+- **The program decides by the PC's date, not the reply's.** So a Friday quote sent on a Saturday
+  would draw a bar for a day that never traded. The bridge sends a quote only while its session is
+  London's today.
 - **Empty body** (no labels): no bar, and the panel stays blank. Use this for unknown
   symbols and for no data.
 - **Server down** (connection refused): no message boxes. Tails just stop.
@@ -99,8 +117,9 @@ The parser is in `ReutersPriceServer.exe` at 0x451380, and its caller is at 0x45
   Close, Volume, Date (dd/mm/yyyy) and Time (HH:mm), each ending in `<br>`. Unknown
   symbols and missing data get an empty body.
 - **Load:** expect a request every 5 s per open chart, so cache per symbol (spec: 5 minutes).
-- **Every session:** the "Enable DCOM Price Server" tick. Task 12 tries to automate it (the
-  hidden DDEForm). If that fails, the tray app tells the user to tick it once per session.
+- **Every session:** the "Enable DCOM Price Server" tick. `IdsTool tails-enable`
+  (`PriceServerSwitch.Enable`) does it. The tray app (Task 13) calls it once per IdsWinV2 session.
+  If it fails, the app tells the user to tick the box once per session.
 - **Instruments with no `symbols.DB` row**, or a blank Reuters Symbol, should send an empty
   symbol (the dialog shows the row's value; not tested), so they would get no tail. Task 12
   can resolve that by IDS key if the request carries none, or by adding symbols rows.

@@ -8,6 +8,8 @@ try
         "sync" => await Commands.Sync(args),
         "overlap" => await Commands.Overlap(args),
         "series" => Commands.Series(args),
+        "bridge" => await BridgeCommands.Bridge(args),
+        "tails-enable" => BridgeCommands.TailsEnable(args),
         "bde-smoke" => await BdeSmoke.Run(args),
         "bde-init-probe" => Ids.Classic.Bde.BdeDiagnostics.InitProbe(args.ElementAtOrDefault(1)),
         _ => Usage(),
@@ -27,6 +29,8 @@ static int Usage()
                             [--limit SYM,SYM,...] [--ids <IDS folder> [--backups <folder>] [--allow-open]]
                IdsTool overlap <IDS folder> <yahoo symbol> <IDS key>
                IdsTool series <IDS folder> <IDS key> [--from yyyy-mm-dd] [--to yyyy-mm-dd]
+               IdsTool bridge [--store <prices.db>] [--ids <IDS folder>] [--port 18731] [--as-of <time>] [--verbose]
+               IdsTool tails-enable [--list] [--menu-id <id>]
                IdsTool bde-smoke update|insert|verify ...
                IdsTool bde-init-probe [hexVersion]
         """);
