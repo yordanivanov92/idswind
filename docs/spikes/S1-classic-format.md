@@ -6,7 +6,7 @@ IdsWinV2 on the Wine bench in daily, weekly and monthly views).
 Method: `tools/paradox/s1probe.py` rewrote `MS,0002` (FTSE 100) in a throw-away copy of the
 client's tables directly (no BDE), from the original data plus Yahoo `^FTSE` 2003-10-06 → 2026-12-04.
 Charts were opened with `tests/wine/draw.sh` on the bench built by `tests/wine/bench.sh`.
-Screenshots: `/tmp/claude-0/s/715349276973/scratchpad/s1/` (not committed).
+Screenshots were taken on the bench and are not committed.
 
 ## Answers
 
