@@ -122,7 +122,8 @@ public sealed class YahooProvider(HttpClient http, TimeProvider clock, TimeSpan 
                     var body = await resp.Content.ReadAsStringAsync(ct);
                     if (resp.IsSuccessStatusCode) return Parse(symbol, body);
                     lastError = $"HTTP {(int)resp.StatusCode} {ErrorText(body)}".TrimEnd();
-                    if (!IsTransient(resp.StatusCode)) throw new ProviderException(symbol, lastError);
+                    if (!IsTransient(resp.StatusCode))
+                        throw new ProviderException(symbol, lastError, notFound: resp.StatusCode == HttpStatusCode.NotFound);
                 }
                 catch (HttpRequestException e) { lastError = e.Message; }
                 catch (TaskCanceledException) when (!ct.IsCancellationRequested) { lastError = "timeout"; }

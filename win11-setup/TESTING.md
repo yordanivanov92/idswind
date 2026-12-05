@@ -138,13 +138,23 @@ page).
   - The log lists each trim ("bad prices trimmed in the charts"). The downloaded prices
     themselves are kept as Yahoo sent them.
   - Smaller bad prices still get through as a long bar. Tell me if you see one that looks wrong.
+- **Instruments that fail.** If Yahoo does not answer for one instrument, the update tries that
+  instrument again 30 minutes later, up to 3 more times that evening; the dot stays amber
+  meanwhile. If Yahoo stops answering altogether (5 instruments in a row), the update stops, the
+  dot turns red, and it tries again 30 minutes later.
+- **Symbols Yahoo no longer knows** (a company taken over or delisted) fail for a few days. After
+  5 sessions the service stops updating them. The log says "no longer updated", and their
+  charts keep the prices they have.
+- **Exit during an update** waits up to a minute for the update to stop at a safe point, so the
+  dot may take a moment to go.
 - **Which IDS instrument a symbol updates** is fixed by `mapping.csv` when the service first
   runs. A few companies could not be matched for certain and were added as new instruments
   (the old ones keep their 2003 data): Big Yellow (BYG), Close Brothers (CBG), Great Portland
   Estates (GPE), Inchcape (INCH) and Workspace (WKP).
   - Changing this afterwards needs a fresh start (below), so tell me first.
 - **Backups.** Before each update that writes to the IDS data, a copy of `Shared` and
-  `Private.V20` is put in `%LOCALAPPDATA%\IDS Price Service\backups`; the last 10 are kept.
+  `Private.V20` is put in `%LOCALAPPDATA%\IDS Price Service\backups`. The last 10 are kept, and
+  so is the very first one, from before the service wrote anything.
   - Please don't restore these yourself. The service keeps its own record of what it wrote,
     and a restored backup no longer matches it.
   - Use the fresh start instead, or send me the details.

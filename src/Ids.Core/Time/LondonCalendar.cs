@@ -25,8 +25,9 @@ public static class LondonCalendar
         return TimeZoneInfo.CreateCustomTimeZone("UK", TimeSpan.Zero, "UK", "GMT", "BST", [rule]);
     }
 
-    /// <summary>London time at which a session's daily bar is treated as final.</summary>
-    public static readonly TimeOnly SessionFinal = new(16, 35);
+    /// <summary>London time at which a session's daily bar is treated as final: the closing auction ends at
+    /// 16:35 and the free feed is about 15 minutes behind.</summary>
+    public static readonly TimeOnly SessionFinal = new(17, 15);
 
     public static DateTime ToLondonTime(DateTimeOffset t) => TimeZoneInfo.ConvertTime(t, Zone).DateTime;
 
@@ -46,7 +47,7 @@ public static class LondonCalendar
         return d;
     }
 
-    /// <summary>Today if it is a weekday and London time is at or after 16:35, else the previous weekday.</summary>
+    /// <summary>Today if it is a weekday and London time is at or after 17:15, else the previous weekday.</summary>
     public static DateOnly LastCompletedSession(DateTimeOffset now)
     {
         var local = ToLondonTime(now);

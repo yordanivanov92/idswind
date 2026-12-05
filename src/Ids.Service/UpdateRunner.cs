@@ -64,6 +64,7 @@ public sealed class UpdateRunner(
     {
         var session = LondonCalendar.LastCompletedSession(clock.GetUtcNow());
         var mode = LastSession is null ? SyncMode.Backfill : SyncMode.Daily;
+        var attempt = LastSession == session && LastRun is { } previous ? previous.Attempt + 1 : 1;
         string? classicProblem = null;
         var pending = false;
         ClassicConnection? connection = null;
@@ -115,7 +116,7 @@ public sealed class UpdateRunner(
             catch (Exception e) when (e is not OperationCanceledException || !ct.IsCancellationRequested)
             {
                 log.LogError(e, "Update failed");
-                return Save(new RunRecord(clock.GetUtcNow(), 0, 0, 0, 0, 0, pending, e.Message));
+                return Save(new RunRecord(clock.GetUtcNow(), 0, 0, 0, 0, 0, pending, e.Message, attempt));
             }
 
             string? problem = classicProblem;
@@ -125,7 +126,7 @@ public sealed class UpdateRunner(
                 store.SetMeta(LastSessionKey, session.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture));
 
             return Save(new RunRecord(clock.GetUtcNow(), report.Updated + report.Resynced, report.Added, report.Failed,
-                report.Held, report.Deferred, pending || report.Deferred > 0, problem));
+                report.Held, report.Deferred, pending || report.Deferred > 0, problem, attempt));
         }
         finally
         {

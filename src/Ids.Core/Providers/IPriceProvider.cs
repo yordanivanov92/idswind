@@ -14,8 +14,11 @@ public interface IPriceProvider
     Task<Quote> GetQuoteAsync(string symbol, CancellationToken ct);
 }
 
-public sealed class ProviderException(string symbol, string reason) : Exception($"{symbol}: {reason}")
+/// <summary>The provider could not give the prices. NotFound: it answered that it has no such symbol (HTTP 404),
+/// as opposed to not answering at all.</summary>
+public sealed class ProviderException(string symbol, string reason, bool notFound = false) : Exception($"{symbol}: {reason}")
 {
     public string Symbol { get; } = symbol;
     public string Reason { get; } = reason;
+    public bool NotFound { get; } = notFound;
 }

@@ -16,8 +16,8 @@ public class LondonCalendarTests
     public void Last_completed_session_rules()
     {
         Assert.Equal(new DateOnly(2026, 12, 3), LondonCalendar.LastCompletedSession(Lon(2026, 12, 4, 10, 0)));  // Fri morning -> Thu
-        Assert.Equal(new DateOnly(2026, 12, 3), LondonCalendar.LastCompletedSession(Lon(2026, 12, 4, 16, 34)));
-        Assert.Equal(new DateOnly(2026, 12, 4), LondonCalendar.LastCompletedSession(Lon(2026, 12, 4, 16, 35)));
+        Assert.Equal(new DateOnly(2026, 12, 3), LondonCalendar.LastCompletedSession(Lon(2026, 12, 4, 17, 14)));  // 15-minute delayed close
+        Assert.Equal(new DateOnly(2026, 12, 4), LondonCalendar.LastCompletedSession(Lon(2026, 12, 4, 17, 15)));
         Assert.Equal(new DateOnly(2026, 12, 4), LondonCalendar.LastCompletedSession(Lon(2026, 12, 5, 12, 0)));  // Sat -> Fri
         Assert.Equal(new DateOnly(2026, 12, 4), LondonCalendar.LastCompletedSession(Lon(2026, 12, 7, 9, 0)));   // Mon morning -> Fri
     }
@@ -25,9 +25,11 @@ public class LondonCalendarTests
     [Fact]
     public void Last_completed_session_uses_London_time_in_summer()
     {
-        // 15:40Z on 2026-06-01 is 16:40 BST -> session complete
+        // 16:20Z on 2026-06-01 is 17:20 BST -> session complete; 16:10Z (17:10 BST) is not
         Assert.Equal(new DateOnly(2026, 6, 1),
-            LondonCalendar.LastCompletedSession(new DateTimeOffset(2026, 6, 1, 15, 40, 0, TimeSpan.Zero)));
+            LondonCalendar.LastCompletedSession(new DateTimeOffset(2026, 6, 1, 16, 20, 0, TimeSpan.Zero)));
+        Assert.Equal(new DateOnly(2026, 5, 29),
+            LondonCalendar.LastCompletedSession(new DateTimeOffset(2026, 6, 1, 16, 10, 0, TimeSpan.Zero)));
         // 15:30Z is 16:30 BST -> not yet
         Assert.Equal(new DateOnly(2026, 5, 29),
             LondonCalendar.LastCompletedSession(new DateTimeOffset(2026, 6, 1, 15, 30, 0, TimeSpan.Zero)));

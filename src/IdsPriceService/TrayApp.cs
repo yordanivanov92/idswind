@@ -27,7 +27,7 @@ namespace IdsPriceService;
 /// </summary>
 internal sealed class TrayApp : ApplicationContext
 {
-    private static readonly TimeSpan RetryAfterFailure = TimeSpan.FromMinutes(30);
+    private static readonly TimeSpan RetryAfterFailure = Scheduler.RetryAfter;
     private static readonly TimeSpan TailsSettle = TimeSpan.FromSeconds(10);
     private const string PriceServerClsid = "{040EB72F-A3CA-494E-ACA3-BC17525358A6}";
 
@@ -146,8 +146,9 @@ internal sealed class TrayApp : ApplicationContext
         var last = _runner.LastRun;
         var due = Scheduler.IsDailyDue(now, _runner.LastSession);
         var classicWaiting = last is { ClassicPending: true } && _classic is not null && !_classic.IsProgramRunning();
+        var retry = Scheduler.IsRetryDue(now, last);
         var resting = last is { Problem: not null } && now - last.Finished < RetryAfterFailure;
-        if ((due || classicWaiting) && !resting) StartRun();
+        if ((due || classicWaiting || retry) && !resting) StartRun();
         else UpdateStatus();
     }
 

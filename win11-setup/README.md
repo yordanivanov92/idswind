@@ -55,7 +55,8 @@ It runs as a small coloured dot by the clock.
 
 After that, prices are updated every weekday at **17:30** (UK time), and when the PC is
 started after missing an update. A backup of the IDS data is made before each update that
-writes to it (the last 10 are kept, in `%LOCALAPPDATA%\IDS Price Service\backups`).
+writes to it (the last 10 are kept, and the very first one, from before the service wrote
+anything, is kept for good; in `%LOCALAPPDATA%\IDS Price Service\backups`).
 
 **While IDS Charting is open**, the update only downloads. The charts are updated once
 IDS Charting is closed (the dot is amber until then). New instruments appear in IDS Charting's
@@ -106,7 +107,7 @@ Price Tails fetched live prices from an IDS server that no longer exists.
 | "Network initialization failed" / `PDOXUSRS.NET` errors | NET DIR (step 4) |
 | "Directory is controlled by other .NET file" | Close the program, delete `*.NET` and `*.LCK` in `C:\IDSWin\NetDir`, `C:\IDSWin\Shared`, `C:\IDSWin\Private.V20` |
 | Window/text tiny on a high-resolution screen | Shortcut -> Properties -> Compatibility -> Change high DPI settings -> Override -> *System* |
-| The dot stays amber "Close IDS Charting to finish the update" | Close IDS Charting; the update finishes within a minute |
+| The dot stays amber "Close IDS Charting to finish the update" | Close IDS Charting; the update carries on within a minute, and the dot turns green when it is done |
 | The dot is red | Hover over it for the reason, run *Self-test*, then *Export logs* and send the zip |
 | No bar for today / the "Today" panel is empty | Only while the market is open, on a chart whose last day is the previous weekday. Check *View > DDE Setup > Enable DCOM Price Server* is ticked; *Self-test* checks the live-price link |
 | Nothing happens when IDS Price Service is started | It is already running: its dot is by the clock, perhaps hidden under the ^ arrow |

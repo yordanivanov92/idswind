@@ -24,6 +24,9 @@ namespace Ids.Classic;
 public sealed class ClassicAdapter(IClassicDatabase db, ILogger log, Action<string, string>? registered = null) : IClassicSink
 {
     public const int JoinDays = 20;
+    /// <summary>A join ratio this close to 1 is Yahoo-vs-IDS noise, not a split: the original prices (and the
+    /// analyses saved on them) stay exactly as they were; the join shows a step of at most 0.5%.</summary>
+    public const decimal JoinSnap = 0.005m;
     public static readonly DateOnly OriginalDataEnd = new(2003, 10, 3);
 
     public const short CategoryUkEquities = 10, CategoryOeic = 14, CategoryWorldMarket = 20;
@@ -71,7 +74,7 @@ public sealed class ClassicAdapter(IClassicDatabase db, ILogger log, Action<stri
             if (!consistent)
                 throw new InvalidOperationException(
                     $"{instrument.Symbol}: IDS history of {key} and the store disagree over {days} common days (ratio {r:0.####}); classic tables not written");
-            ratio = Math.Abs(r - 1) < 0.0005m ? 1 : r;
+            ratio = Math.Abs(r - 1) < JoinSnap ? 1 : r;
         }
 
         var series = SeriesMath.Scale(before, ratio).Concat(SeriesMath.FillWeekdays(bars, storeFirst, bars[^1].Date)).ToList();

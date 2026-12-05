@@ -159,16 +159,17 @@ public sealed class SafetyTests : IDisposable
     }
 
     [Fact]
-    public void Backup_keeps_last_10()
+    public void Backup_keeps_the_last_10_and_the_first_one()
     {
         var root = IdsRoot();
         var backups = Path.Combine(_dir, "backups");
         var t0 = new DateTimeOffset(2026, 12, 4, 18, 0, 0, TimeSpan.Zero);
 
-        var made = Enumerable.Range(0, 12).Select(i => BackupService.CreateZip(root, backups, 10, t0.AddDays(i))).ToList();
+        var made = Enumerable.Range(0, 13).Select(i => BackupService.CreateZip(root, backups, 10, t0.AddDays(i))).ToList();
 
-        Assert.Equal(made.Skip(2).Reverse(), BackupService.List(backups));
-        Assert.False(File.Exists(made[0]));
+        // the first backup is of the tables as they were before the service wrote anything
+        Assert.Equal(made.Skip(3).Reverse().Append(made[0]), BackupService.List(backups));
+        Assert.False(File.Exists(made[1]));
         Assert.Empty(Directory.EnumerateFiles(backups, "*.partial"));
     }
 

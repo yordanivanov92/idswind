@@ -6,7 +6,8 @@ namespace Ids.Classic.Safety;
 
 /// <summary>
 /// Spec 7.4: a zip of the classic tables (Shared\ and Private.V20\) before every write session; the newest
-/// <c>keep</c> are kept. Files are read with sharing, so IdsWinV2 may be open. Paradox lock files are skipped:
+/// <c>keep</c> are kept, and so is the oldest, which holds the tables as they were before the service first
+/// wrote to them. Files are read with sharing, so IdsWinV2 may be open. Paradox lock files are skipped:
 /// a restored lock file would block the program.
 /// </summary>
 public static class BackupService
@@ -54,7 +55,8 @@ public static class BackupService
 
     private static void Prune(string backupDir, int keep)
     {
-        foreach (var old in List(backupDir).Skip(keep)) File.Delete(old);
+        var all = List(backupDir);
+        foreach (var old in all.Skip(keep).SkipLast(1)) File.Delete(old);   // the oldest stays: see the summary
         foreach (var partial in Directory.EnumerateFiles(backupDir, Prefix + "*.zip.partial")) File.Delete(partial);
     }
 

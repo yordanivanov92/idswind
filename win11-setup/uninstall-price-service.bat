@@ -3,7 +3,7 @@ rem IDS Price Service - uninstall. Right-click -> Run as administrator, signed i
 rem who uses IDS Charting.
 setlocal
 set "DEST=%ProgramFiles(x86)%\IDS Price Service"
-net session >nul 2>&1
+fltmc >nul 2>&1
 if errorlevel 1 (echo Please right-click and choose "Run as administrator". & pause & exit /b 1)
 tasklist /fi "imagename eq IdsPriceService.exe" | find /i "IdsPriceService.exe" >nul
 if not errorlevel 1 (echo IDS Price Service is running: right-click its dot by the clock, choose Exit, then run this again. & pause & exit /b 1)

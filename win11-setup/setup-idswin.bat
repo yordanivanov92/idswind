@@ -1,6 +1,6 @@
 @echo off
 rem IDS Charting - Windows 10/11 preparation. Run as administrator AFTER installing bde52.exe.
-net session >nul 2>&1
+fltmc >nul 2>&1
 if errorlevel 1 (echo Please right-click and choose "Run as administrator". & pause & exit /b 1)
 if not exist "C:\IDSWin\IdsWinV2.exe" (echo C:\IDSWin\IdsWinV2.exe not found - copy the program folder first. & pause & exit /b 1)
 reg query "HKLM\SOFTWARE\Borland\BLW32" /reg:32 >nul 2>&1

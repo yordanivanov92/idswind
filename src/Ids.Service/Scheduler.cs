@@ -18,6 +18,15 @@ public static class Scheduler
         return last < DateOnly.FromDateTime(local) || TimeOnly.FromDateTime(local) >= DailyAt;
     }
 
+    public static readonly TimeSpan RetryAfter = TimeSpan.FromMinutes(30);
+    public const int MaxAttempts = 4;
+
+    /// <summary>A run that left some instruments failed (Yahoo hiccup, the network not up yet at start-up) is
+    /// run again 30 minutes later, up to 3 times per session; up-to-date instruments are not fetched again.
+    /// A run that failed as a whole saved no session, so <see cref="IsDailyDue"/> repeats it.</summary>
+    public static bool IsRetryDue(DateTimeOffset now, RunRecord? last) =>
+        last is { Failed: > 0, Problem: null } && last.Attempt < MaxAttempts && now - last.Finished >= RetryAfter;
+
     /// <summary>The next weekday 17:30 London time after now.</summary>
     public static DateTimeOffset NextCheck(DateTimeOffset now)
     {

@@ -7,6 +7,25 @@ public class SchedulerTests
     /// <summary>December: London time = UTC.</summary>
     private static DateTimeOffset Utc(int month, int day, int hour, int minute = 0) => new(2026, month, day, hour, minute, 0, TimeSpan.Zero);
 
+    private static RunRecord Ran(DateTimeOffset finished, int failed, int attempt, string? problem = null) =>
+        new(finished, 300, 0, failed, 0, 0, false, problem, attempt);
+
+    [Fact]
+    public void Failed_instruments_are_retried_30_minutes_later_up_to_three_times()
+    {
+        var done = Utc(12, 4, 17, 40);
+        Assert.False(Scheduler.IsRetryDue(Utc(12, 4, 18, 9), Ran(done, 2, 1)));
+        Assert.True(Scheduler.IsRetryDue(Utc(12, 4, 18, 10), Ran(done, 2, 1)));
+        Assert.True(Scheduler.IsRetryDue(Utc(12, 4, 18, 10), Ran(done, 2, 3)));
+        Assert.False(Scheduler.IsRetryDue(Utc(12, 4, 18, 10), Ran(done, 2, 4)));
+        Assert.False(Scheduler.IsRetryDue(Utc(12, 4, 18, 10), Ran(done, 0, 1)));
+        Assert.False(Scheduler.IsRetryDue(Utc(12, 4, 18, 10), null));
+    }
+
+    [Fact]
+    public void A_run_that_failed_as_a_whole_is_retried_by_the_daily_rule_not_this_one() =>
+        Assert.False(Scheduler.IsRetryDue(Utc(12, 4, 19, 0), Ran(Utc(12, 4, 17, 40), 0, 1, "Yahoo Finance did not answer")));
+
     [Fact]
     public void Due_at_1730_London_weekday() => Assert.True(Scheduler.IsDailyDue(Utc(12, 4, 17, 30), Thu));
 

@@ -9,13 +9,17 @@ public sealed class FakeProvider : IPriceProvider
 {
     public Dictionary<string, List<DailyBar>> Bars { get; } = new();
     public Dictionary<string, List<SplitEvent>> Splits { get; } = new();
+    /// <summary>Yahoo answers "not found" (HTTP 404) for these.</summary>
     public HashSet<string> Failing { get; } = new();
+    /// <summary>Yahoo does not answer for these (the provider gave up after its retries).</summary>
+    public HashSet<string> Unreachable { get; } = new();
     public List<(string Symbol, DateOnly From, DateOnly To)> Calls { get; } = new();
 
     public Task<DailyHistory> GetDailyAsync(string symbol, DateOnly from, DateOnly to, CancellationToken ct)
     {
         Calls.Add((symbol, from, to));
-        if (Failing.Contains(symbol)) throw new ProviderException(symbol, "HTTP 404");
+        if (Failing.Contains(symbol)) throw new ProviderException(symbol, "HTTP 404", notFound: true);
+        if (Unreachable.Contains(symbol)) throw new ProviderException(symbol, "gave up after 4 attempts: timeout");
         var bars = Bars.GetValueOrDefault(symbol, []).Where(b => b.Date >= from && b.Date <= to).ToList();
         var splits = Splits.GetValueOrDefault(symbol, []).Where(s => s.Date >= from && s.Date <= to).ToList();
         return Task.FromResult(new DailyHistory(symbol, "GBp", bars, splits));

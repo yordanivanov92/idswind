@@ -48,6 +48,19 @@ public sealed class UpdateRunnerTests : IDisposable
     }
 
     [Fact]
+    public async Task Runs_in_the_same_session_are_counted_as_attempts()
+    {
+        _yahoo.FailSymbol = "RR.L";
+        var first = await Runner().RunAsync(default);
+        var second = await Runner().RunAsync(default);
+        _clock.Advance(TimeSpan.FromDays(3));   // Monday 17:30
+        var monday = await Runner().RunAsync(default);
+
+        Assert.Equal((1, 2, 1), (first.Attempt, second.Attempt, monday.Attempt));
+        Assert.Equal(1, monday.Failed);
+    }
+
+    [Fact]
     public async Task Open_classic_program_keeps_the_classic_writes_for_later()
     {
         _classic.Running = true;

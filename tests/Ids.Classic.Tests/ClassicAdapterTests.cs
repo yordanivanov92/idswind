@@ -57,6 +57,18 @@ public sealed class ClassicAdapterTests
     }
 
     [Fact]
+    public void Join_ratio_within_half_a_percent_leaves_the_original_prices_alone()
+    {
+        // Yahoo's 2003 prices a little off IDS's: rescaling 20 years by that noise would move saved analyses.
+        AddBarclays();
+        var aug29 = new DateOnly(2003, 8, 29);
+
+        Adapter().Apply(Linked(), Store(StoreFirst, new DateOnly(2003, 12, 31), 0.996m));
+
+        Assert.Equal(Low(aug29) + 5, Mid(Series("LO,0001").Single(p => p.Date == aug29)));
+    }
+
+    [Fact]
     public void Second_apply_is_idempotent()
     {
         AddBarclays();

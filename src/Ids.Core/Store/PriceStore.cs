@@ -104,6 +104,9 @@ public sealed class PriceStore : IDisposable
     public DateOnly? GetLastDailyDate(string symbol) =>
         Query("SELECT max(date) FROM daily WHERE symbol=$s", r => ND(r, 0), ("$s", symbol)).Single();
 
+    public DateOnly? GetFirstDailyDate(string symbol) =>
+        Query("SELECT min(date) FROM daily WHERE symbol=$s", r => ND(r, 0), ("$s", symbol)).Single();
+
     // ---- splits ----
 
     public void UpsertSplits(string symbol, IReadOnlyList<SplitEvent> splits)
@@ -164,6 +167,8 @@ public sealed class PriceStore : IDisposable
 
     public void SetMeta(string key, string value) =>
         Exec("INSERT INTO meta(key, value) VALUES($k, $v) ON CONFLICT(key) DO UPDATE SET value=$v", ("$k", key), ("$v", value));
+
+    public void DeleteMeta(string key) => Exec("DELETE FROM meta WHERE key=$k", ("$k", key));
 
     // ---- helpers ----
 

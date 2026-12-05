@@ -154,6 +154,43 @@ public sealed class SyncEngineTests : IDisposable
     }
 
     [Fact]
+    public async Task Resync_that_returns_a_shorter_history_is_not_applied()
+    {
+        Universe("BARC.L");
+        _provider.Bars["BARC.L"] = FakeProvider.Weekdays(new DateOnly(2025, 1, 1), Wed, _ => 500m);
+        At(Wed, 18);
+        await Run(SyncMode.Backfill);
+
+        // Yahoo reports a split but now has only the last two months
+        _provider.Bars["BARC.L"] = FakeProvider.Weekdays(new DateOnly(2026, 10, 1), Thu, _ => 250m);
+        _provider.Splits["BARC.L"] = [new SplitEvent(Thu, 2, 1)];
+        At(Thu, 18);
+        var report = await Run();
+
+        Assert.Equal((0, 1), (report.Resynced, report.Failed));
+        Assert.Equal(new DateOnly(2025, 12, 2), _store.GetDailyBars("BARC.L")[0].Date);
+        Assert.Equal(500m, _store.GetDailyBars("BARC.L")[0].Close);
+    }
+
+    [Fact]
+    public async Task Resync_holds_back_glitches_like_a_first_download()
+    {
+        Universe("BARC.L");
+        _provider.Bars["BARC.L"] = FakeProvider.Weekdays(new DateOnly(2025, 1, 1), Wed, _ => 500m);
+        At(Wed, 18);
+        await Run(SyncMode.Backfill);
+
+        var glitch = new DateOnly(2026, 6, 10);
+        _provider.Bars["BARC.L"] = FakeProvider.Weekdays(new DateOnly(2025, 1, 1), Thu, d => d == glitch ? 25000m : 250m);
+        _provider.Splits["BARC.L"] = [new SplitEvent(Thu, 2, 1)];
+        At(Thu, 18);
+        await Run();
+
+        Assert.Empty(_store.GetDailyBars("BARC.L", glitch, glitch));
+        Assert.Contains(_store.GetHeldDays("BARC.L"), h => h.Date == glitch);
+    }
+
+    [Fact]
     public async Task Unannounced_consolidation_that_changed_yahoo_history_triggers_resync()
     {
         Universe("BARC.L");
@@ -260,6 +297,75 @@ public sealed class SyncEngineTests : IDisposable
         Assert.Equal(1, report.Added);
         Assert.Contains(report.Errors, e => e.Contains("BAD.L") && e.Contains("HTTP 404"));
         Assert.Equal(Fri, _store.GetLastDailyDate("BARC.L"));
+    }
+
+    [Fact]
+    public async Task Yahoo_not_answering_for_five_instruments_in_a_row_stops_the_run()
+    {
+        string[] all = ["A.L", "B.L", "C.L", "D.L", "E.L", "F.L", "G.L"];
+        Universe(all);
+        foreach (var s in all) _provider.Unreachable.Add(s);
+
+        var e = await Assert.ThrowsAsync<ProviderUnavailableException>(() => Run(SyncMode.Backfill));
+
+        Assert.Equal(SyncEngine.MaxUnanswered, _provider.Calls.Count);
+        Assert.Contains("timeout", e.Message);
+    }
+
+    [Fact]
+    public async Task Symbols_yahoo_does_not_know_do_not_stop_the_run()
+    {
+        string[] gone = ["A.L", "B.L", "C.L", "D.L", "E.L", "F.L", "G.L"];
+        Universe([.. gone, "BARC.L"]);
+        foreach (var s in gone) _provider.Failing.Add(s);
+        _provider.Bars["BARC.L"] = FakeProvider.Weekdays(new DateOnly(2026, 1, 1), Fri, _ => 500m);
+
+        var report = await Run(SyncMode.Backfill);
+
+        Assert.Equal((7, 1), (report.Failed, report.Added));
+    }
+
+    [Fact]
+    public async Task Symbol_yahoo_has_not_known_for_five_sessions_is_no_longer_updated()
+    {
+        Universe("GONE.L", "BARC.L");
+        _provider.Failing.Add("GONE.L");
+        _provider.Bars["BARC.L"] = FakeProvider.Weekdays(new DateOnly(2026, 1, 1), new DateOnly(2026, 12, 8), _ => 500m);
+
+        foreach (var day in new[] { Mon, Tue, Wed, Thu })
+        {
+            At(day, 18);
+            Assert.Equal(1, (await Run()).Failed);
+            Assert.Equal(1, (await Run()).Failed);   // a second run in the same session is not another miss
+        }
+        At(Fri, 18);
+        var fifth = await Run();
+        At(new DateOnly(2026, 12, 7), 18);
+        var calls = _provider.Calls.Count;
+        var after = await Run();
+
+        Assert.Equal(0, fifth.Failed);
+        Assert.False(_store.GetInstruments().Single(i => i.Symbol == "GONE.L").Active);
+        Assert.Equal(0, after.Failed);
+        Assert.DoesNotContain(_provider.Calls.Skip(calls), c => c.Symbol == "GONE.L");
+    }
+
+    [Fact]
+    public async Task Recent_day_that_yahoo_corrects_slightly_is_updated_on_the_next_run()
+    {
+        Universe("BARC.L");
+        _provider.Bars["BARC.L"] = FakeProvider.Weekdays(new DateOnly(2026, 1, 1), Thu, _ => 500m);
+        At(Thu, 18);
+        await Run(SyncMode.Backfill);
+
+        // Thursday's high after the closing auction, and Friday
+        _provider.Bars["BARC.L"] = FakeProvider.Weekdays(new DateOnly(2026, 1, 1), Fri, _ => 500m)
+            .Select(b => b.Date == Thu ? b with { High = 507m } : b).ToList();
+        At(Fri, 18);
+        await Run();
+
+        Assert.Equal(507m, _store.GetDailyBars("BARC.L", Thu, Thu).Single().High);
+        Assert.Equal(507m, _classic.Calls[^1].History.Single(b => b.Date == Thu).High);
     }
 
     [Fact]
