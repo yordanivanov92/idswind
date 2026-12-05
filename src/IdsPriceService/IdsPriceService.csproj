@@ -28,8 +28,7 @@
 
   <ItemGroup>
     <EmbeddedResource Include="..\..\config\mapping.csv" LogicalName="mapping.csv" />
-    <EmbeddedResource Include="..\..\windows-setup\MANUAL.md" LogicalName="MANUAL.md" Condition="Exists('..\..\windows-setup\MANUAL.md')" />
-    <EmbeddedResource Include="..\..\win11-setup\MANUAL.md" LogicalName="MANUAL.md" Condition="!Exists('..\..\windows-setup\MANUAL.md')" />
+    <EmbeddedResource Include="..\..\windows-setup\MANUAL.md" LogicalName="MANUAL.md" />
   </ItemGroup>
 
   <!-- The client's IDS folder and BDE: only when the build is given them (tools/build-setup.sh, from .local/).

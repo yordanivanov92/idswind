@@ -27,6 +27,22 @@ public static class Scheduler
     public static bool IsRetryDue(DateTimeOffset now, RunRecord? last) =>
         last is { Failed: > 0, Problem: null } && last.Attempt < MaxAttempts && now - last.Finished >= RetryAfter;
 
+    /// <summary>
+    /// At start-up: the IDS folder holds only the original data (every instrument last updated by 3 Oct 2003) while
+    /// the store already has prices. That is a new or restored IDS folder (setup, "start again from the original
+    /// IDS data", a reinstall that kept the prices): write it now rather than at the next 17:30.
+    /// </summary>
+    public static bool IsClassicRewriteDue(bool storeHasPrices, IEnumerable<DateOnly> idsUpdated)
+    {
+        bool any = false;
+        foreach (var d in idsUpdated)
+        {
+            if (d > Ids.Classic.Safety.StartingDataCheck.OriginalDataEnd) return false;
+            any = true;
+        }
+        return storeHasPrices && any;
+    }
+
     /// <summary>The next weekday 17:30 London time after now.</summary>
     public static DateTimeOffset NextCheck(DateTimeOffset now)
     {

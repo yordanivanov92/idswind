@@ -5,18 +5,21 @@ Charting is a Gann-analysis charting program for UK markets, and its price feed 
 2003. This project feeds it **free daily prices** and **about 15-minute-delayed prices for today**,
 without changing the program itself.
 
-> **Status:** phase A works end to end on a Wine test setup: install, first update, daily
-> updates, and charts and today's bar in the real program. It has not yet been tried on a real
-> Windows 11 PC; see [Known issues](#known-issues). Phase B, a modern charting app on the same
+> **Status:** phase A works end to end on a Wine test setup, which programs see as Windows 10:
+> the one-file setup, first update, daily updates, and charts and today's bar in the real
+> program. It has not yet been tried on a real Windows 10 or 11 PC; see
+> [Known issues](#known-issues). Phase B, a modern charting app on the same
 > price store, comes later.
 
-**For the person using it:** [the user manual](win11-setup/MANUAL.md) covers installing,
+**For the person using it:** [the user manual](windows-setup/MANUAL.md) covers installing,
 everyday use, the data and troubleshooting.
 
 ## What it does
 
-- **Runs the old program on Windows 10 and 11**, with scripts that install the 1990s database
-  engine it needs and work around three start-up problems.
+- **Installs everything from one file**, `IDS Setup.exe`: IDS Charting in `C:\IDSWin`, the 1990s
+  database engine it needs (BDE 5.2, with the settings modern Windows needs), and the tray app.
+  There is one administrator prompt, an entry in *Settings → Apps* for uninstalling, and Repair
+  and "start again from the original IDS data" when it is run again.
 - **Updates the charts every weekday evening.** It downloads the day's prices and writes them
   into IDS Charting's own Paradox tables (daily, weekly and monthly), with a backup first.
 - **Shows today's bar during the day.** IDS Charting's *Price Tails* feature asks a local
@@ -80,21 +83,33 @@ Wikipedia, and listens only on `127.0.0.1`.
 
 ## Installing
 
-The full steps are in the [user manual](win11-setup/MANUAL.md). In short:
+The full steps are in the [user manual](windows-setup/MANUAL.md). In short: double-click
+`IDS Setup.exe`, click **Install**, and answer **Yes** to Windows' permission question. Then wait
+10–20 minutes for the first update, until the dot by the clock turns green.
 
-1. Copy the IDS program folder to `C:\IDSWin`, install BDE 5.2 (`bde52.exe`), then run
-   `setup-idswin.bat` as administrator.
-2. In BDE Administrator, set the Paradox *NET DIR* to `C:\IDSWin\NetDir`.
-3. With IDS Charting closed, run `install-price-service.bat` as administrator. Then wait for
-   the first update (10–20 minutes) until the dot turns green.
-
-The kit (`ids-win11-kit.zip`) is built from this repository (see below). The client's own
-files, `idswin.zip` and `bde52.exe`, are not part of it and are never committed.
+- **What setup does** (design: [`2026-12-05-single-file-setup-design.md`](docs/superpowers/specs/2026-12-05-single-file-setup-design.md)):
+  - **As administrator, only if something is missing:**
+    - unpacks IDS Charting to `C:\IDSWin`, only where nothing is;
+    - installs BDE from its files and registry values;
+    - sets NET DIR in BDE's config file;
+    - moves IDS's 1997 engine files aside;
+    - gives users write access to `C:\IDSWin`;
+    - registers IDS's price helper.
+  - **As the user:**
+    - copies itself to `%LOCALAPPDATA%\Programs\IDS Price Service`;
+    - writes IDS Charting's own default settings, then the Price Tails settings;
+    - adds autostart, shortcuts and the uninstall entry;
+    - starts the tray app.
+- **`IDS Setup.exe` carries the client's IDS program and data.** It is built locally from
+  `.local/` (see below) and must **never be committed or uploaded** anywhere. A build without
+  `.local/` is the tray app alone, and can set up only a PC that already has IDS Charting and BDE.
 
 ## Known issues
 
-- **Not yet tried on a real Windows 11 PC.** [`win11-setup/TESTING.md`](win11-setup/TESTING.md)
-  is the checklist for that.
+- **Not yet tried on a real Windows 10 or 11 PC.** In particular, Wine has no administrator
+  prompt. [`windows-setup/TESTING.md`](windows-setup/TESTING.md) is the checklist for that.
+- **Smart App Control** (fresh Windows 11 installs only) blocks unsigned programs, IDS Charting
+  included. The manual says how to turn it off. The setup file is not code-signed.
 - **Saved analyses on about 47 shares open with their drawings off the bars.** Those shares'
   old prices are scaled at the join, but the analyses keep the old prices. Two fixes are proven
   on the bench, and the choice between them is pending: see
@@ -110,13 +125,13 @@ files, `idswin.zip` and `bde52.exe`, are not part of it and are never committed.
 | `src/Ids.Classic` | Paradox reader, classic price layout, mapping and join, backups and safety checks |
 | `src/Ids.Classic.Bde` | Writes the Paradox tables through BDE 5.2 (32-bit) |
 | `src/Ids.Bridge` | The Price Tails server, the live-quote cache, and the switch that ticks *Enable DCOM Price Server* |
-| `src/Ids.Service` | Scheduler, status rules, settings, autostart, logs and self-test |
-| `src/IdsPriceService` | The tray app (WinForms, x86) |
+| `src/Ids.Service` | Scheduler, status rules, settings, autostart, logs, self-test, and setup's logic (`Setup/`) |
+| `src/IdsPriceService` | The one program: setup window, elevation, uninstall and the tray app (WinForms, x86) |
 | `src/IdsTool` | Command-line tool for development: `sync`, `build-mapping`, `bridge`, `series`, `rebuild-check`, `bde-smoke`… |
 | `config/mapping.csv` | Yahoo symbol → IDS instrument |
-| `win11-setup/` | The user manual, the Windows 11 test checklist and the `.bat` scripts |
+| `windows-setup/` | The user manual (also built into the program) and the Windows 10/11 test checklist |
 | `tests/` | Unit tests (`Ids.*.Tests`) and the Wine bench scripts (`tests/wine`) |
-| `tools/` | `build-kit.sh`, and a Python Paradox reader (`tools/paradox`) used as the format reference |
+| `tools/` | `build-setup.sh`, and a Python Paradox reader (`tools/paradox`) used as the format reference |
 | `docs/` | Design spec, implementation plan, and the format spikes S1–S5 |
 
 ## Building and testing
@@ -126,32 +141,31 @@ self-contained.
 
 ```bash
 dotnet test                       # unit tests (Linux or Windows)
-tools/build-kit.sh                # builds out/ids-win11-kit.zip (scripts, manual, published tray app)
+tools/build-setup.sh              # builds out/IDS Setup.exe, for the client only: never upload it
 ```
 
-To publish the tray app on its own:
-
-```bash
-dotnet publish src/IdsPriceService -c Release -r win-x86 --self-contained \
-  -p:PublishSingleFile=false -o out/IdsPriceService
-```
-
-It is published as **x86** because BDE 5.2 is a 32-bit library. `mapping.csv` is copied in from
-`config/`.
+`build-setup.sh` needs `.local/idswin/` (the extracted `idswin.zip`) and `.local/bde-snapshot/`
+(BDE 5.2's files and registry, from `tests/wine/snapshot-bde.sh`). It publishes `IdsPriceService`
+as one self-contained, compressed `win-x86` file. The file carries `mapping.csv`, the manual, and
+those two as embedded resources, and is versioned `1.0.<yyddd>`. It is **x86** because BDE 5.2 is
+a 32-bit library. The PC needs no .NET installed.
 
 **End-to-end checks** run the real program under Wine: see [`tests/wine/README.md`](tests/wine/README.md).
 - `bench.sh` builds a throw-away `C:\IDSWin` from the original data.
-- `service.sh` installs and runs the tray app as on a PC, then draws charts.
+- `setup.sh` runs `IDS Setup.exe` on a clean PC: install, first update, charts, repair,
+  start again, uninstall.
 - `bde-smoke.sh` exercises the BDE writes.
 
 These scripts need the client's files under `.local/`, which git ignores.
 
 ## Documentation
 
-- [User manual](win11-setup/MANUAL.md): installing and using the program
-- [Windows 11 test checklist](win11-setup/TESTING.md)
+- [User manual](windows-setup/MANUAL.md): installing and using the program
+- [Windows 10/11 test checklist](windows-setup/TESTING.md)
 - [Design spec](docs/superpowers/specs/2026-12-04-price-feed-classic-app-design.md) and
   [implementation plan](docs/superpowers/plans/2026-12-04-price-feed-classic-app.md)
+- [One-file setup design](docs/superpowers/specs/2026-12-05-single-file-setup-design.md) and
+  [plan](docs/superpowers/plans/2026-12-05-single-file-setup.md)
 - Spikes:
   - [S1 classic price format](docs/spikes/S1-classic-format.md)
   - [S2 BDE writes](docs/spikes/S2-bde-writes.md)

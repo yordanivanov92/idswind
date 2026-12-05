@@ -20,6 +20,10 @@ client's original data on every run.
   aside, sets `Price Tails`=1 and the winxp app default.
 - `snapshot-bde.sh` — after a one-off interactive `wine .local/bde52.exe`, saves the
   install so later benches are unattended.
+- `setup.sh` — the one-file setup end to end on a clean PC (setup spec §8): `IDS Setup.exe`
+  installs IDS Charting, BDE and the service, then the first update, charts, repair, start again
+  from the original data, and uninstall. Needs `out/IDS Setup.exe` (`tools/build-setup.sh`);
+  keeps the price store unless `FRESH_STORE=1`.
 - `draw.sh "<name>" MM DD YYYY out.png [daily|weekly|monthly]` — opens a chart with
   "Display Upto" set and screenshots the screen.
 

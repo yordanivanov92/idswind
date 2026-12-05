@@ -67,3 +67,24 @@ public class SchedulerTests
     public void NextCheck_is_the_next_weekday_1730_London(string now, string expected) =>
         Assert.Equal(DateTimeOffset.Parse(expected), Scheduler.NextCheck(DateTimeOffset.Parse(now)));
 }
+
+public class ClassicRewriteTests
+{
+    private static readonly DateOnly Original = new(2003, 10, 3);
+
+    [Fact]
+    public void Original_folder_and_a_store_with_prices_needs_writing_now() =>
+        Assert.True(Scheduler.IsClassicRewriteDue(storeHasPrices: true, [Original, Original.AddDays(-400)]));
+
+    [Fact]
+    public void A_folder_the_service_has_written_does_not() =>
+        Assert.False(Scheduler.IsClassicRewriteDue(storeHasPrices: true, [Original, new DateOnly(2026, 12, 4)]));
+
+    [Fact]
+    public void An_empty_store_waits_for_the_first_download() =>
+        Assert.False(Scheduler.IsClassicRewriteDue(storeHasPrices: false, [Original]));
+
+    [Fact]
+    public void No_ids_tables_means_nothing_to_write() =>
+        Assert.False(Scheduler.IsClassicRewriteDue(storeHasPrices: true, []));
+}

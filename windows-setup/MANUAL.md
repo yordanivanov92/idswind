@@ -1,17 +1,16 @@
 # IDS Charting with IDS Price Service: user manual
 
 > **Status:** everything in this manual works on the test setup, a Windows compatibility layer
-> on Linux. It has **not yet been tried on a real Windows 11 PC**. Please report any error
-> message you see.
+> on Linux that programs see as Windows 10. It has **not yet been tried on a real Windows 10 or
+> 11 PC**. Please report any error message you see.
 
 IDS Charting stopped receiving prices on **3 October 2003**, when the IDS data service closed.
-This kit does two things:
+One file, **`IDS Setup.exe`**, sets up two things:
 
-1. It runs **IDS Charting** on Windows 10 and 11, with your charts, folders and saved Gann
-   analyses.
-2. It adds **IDS Price Service**, a small program that keeps the charts up to date with free
-   prices from Yahoo Finance. It writes the day's prices every weekday evening and shows
-   today's bar while the market is open.
+1. **IDS Charting** on Windows 10 or 11, with your charts, folders and saved Gann analyses.
+2. **IDS Price Service**, a small program that keeps the charts up to date with free prices
+   from Yahoo Finance. It writes the day's prices every weekday evening and shows today's bar
+   while the market is open.
 
 IDS Charting itself is not changed in any way. IDS Price Service only adds prices to its data
 and answers its requests for today's prices.
@@ -19,79 +18,66 @@ and answers its requests for today's prices.
 **Contents**
 
 1. [What you need](#1-what-you-need)
-2. [Installing IDS Charting](#2-installing-ids-charting) (steps 1–5)
-3. [Installing IDS Price Service](#3-installing-ids-price-service) (steps 6–7)
+2. [Installing](#2-installing)
+3. [If Windows blocks the setup file](#3-if-windows-blocks-the-setup-file)
 4. [Everyday use](#4-everyday-use)
 5. [About the prices](#5-about-the-prices)
 6. [Backups and starting again](#6-backups-and-starting-again)
-7. [Removing IDS Price Service](#7-removing-ids-price-service)
+7. [Updating and removing](#7-updating-and-removing)
 8. [Troubleshooting](#8-troubleshooting)
 9. [Where things are](#9-where-things-are)
 10. [Using IDS Charting without IDS Price Service](#10-using-ids-charting-without-ids-price-service)
 
 ## 1. What you need
 
-- A Windows 10 or 11 PC with an internet connection, and the password of an administrator
-  account for installing.
-- `ids-win11-kit.zip`, unzipped anywhere. It holds this manual, the three `.bat` files and the
-  `IdsPriceService` folder.
-- `idswin.zip`: the IDS Charting program folder, with your data. **Keep a copy of it
-  somewhere safe**, because [starting again](#6-backups-and-starting-again) uses it.
-- `bde52.exe`: the installer for the Borland Database Engine 5.2, the database IDS Charting
-  uses. It is the same one that was on the XP machine.
+- A Windows 10 or 11 PC with an internet connection.
+- The password of an administrator account, or to be signed in as one: Windows asks for
+  permission once during setup.
+- **`IDS Setup.exe`** (about 90 MB). It carries everything: IDS Charting with your data, the
+  database engine IDS Charting needs, and IDS Price Service. Keep a copy of it: it is also how
+  you [start again from the original data](#6-backups-and-starting-again).
 
-## 2. Installing IDS Charting
+## 2. Installing
 
-1. **Copy the program folder to `C:\IDSWin`**, so that `C:\IDSWin\IdsWinV2.exe`,
-   `C:\IDSWin\Shared\` and `C:\IDSWin\Private.V20\` exist.
-   It must be exactly this path, because the program has it built in. Do not put it under
-   `C:\Program Files`.
-2. **Install the database engine.** Right-click `bde52.exe` and choose *Run as administrator*.
-   Leave **"Install BDE 5.2"** ticked and accept the default folder
-   (`C:\Program Files (x86)\Borland\Common Files\BDE`). Click Next three times, then Finish.
-3. **Run `setup-idswin.bat`**: right-click it and choose *Run as administrator*. It:
-   - moves the 1997 database-engine files out of `C:\IDSWin` into `C:\IDSWin\_old_bde`.
-     Otherwise Windows would load those instead of the newly installed engine;
-   - creates `C:\IDSWin\NetDir` and lets normal users write to `C:\IDSWin`;
-   - turns on the **Price Tails** setting. *Without it, every chart is blank*;
-   - applies the database engine's shared-memory fix for modern PCs;
-   - puts an **IDS Charting** shortcut on the desktop.
-4. **Move the database engine's lock file out of `C:\`**, because Windows 11 does not let
-   normal users write there:
-   1. Right-click `C:\Program Files (x86)\Borland\Common Files\BDE\BDEADMIN.EXE` and choose
-      *Run as administrator*.
-   2. On the *Configuration* tab, open *Drivers*, then *Native*, then **PARADOX**.
-   3. Set **NET DIR** to `C:\IDSWin\NetDir`.
-   4. Choose *Object → Apply* from the menu, then OK.
-5. **Start IDS Charting** from the desktop shortcut.
+1. **Sign in as the person who uses IDS Charting.**
+2. **Double-click `IDS Setup.exe`.** (Not *Run as administrator*: the settings go to the account
+   that starts it.) A window shows what it sets up:
+   - IDS Charting in `C:\IDSWin`. If IDS Charting is already there, it is kept as it is, with
+     its data;
+   - the database engine IDS Charting needs;
+   - IDS Price Service.
+3. **Click Install.** Windows asks *"Do you want to allow this app to make changes to your
+   device?"*, with "Unknown publisher". Click **Yes**.
+4. Each line gets a tick (√). At the end the window says **Done**, and a coloured **dot**
+   appears by the clock. It may be hidden under the **^** arrow; drag it next to the clock to
+   keep it in sight. Click **Close**.
+5. **Wait for the first update.** It writes the price history into IDS Charting:
+   - for instruments IDS already had, from October 2003 to today;
+   - for new ones, the last 12 months.
 
-Windows may warn that a program "is not recognised" (*Windows protected your PC*). If it does,
-choose *More info*, then *Run anyway*.
+   This takes **10 to 20 minutes**. Hover over the dot to see how it is going. **Keep IDS
+   Charting closed until the dot turns green.**
+6. Start **IDS Charting** from the desktop shortcut, or from the Start menu.
 
-## 3. Installing IDS Price Service
+Setup also puts *IDS Price Service* in the Start menu (it starts the dot if you closed it), and
+an entry in *Settings → Apps* for removing it.
 
-6. **Install it.**
-   1. Check that the `IdsPriceService` folder is next to `install-price-service.bat`.
-   2. **Close IDS Charting.**
-   3. Right-click `install-price-service.bat` and choose *Run as administrator*. Do this signed
-      in as the person who uses IDS Charting.
+If Windows' permission question is answered **No**, nothing on the computer is changed: click
+Install again when you are ready. If `C:\IDSWin` already holds something other than IDS
+Charting, setup stops and says so; move that folder somewhere else first.
 
-   The script:
-   - copies the program to `C:\Program Files (x86)\IDS Price Service`;
-   - registers IDS's own price server (`ReutersPriceServer.exe`), which fetches today's prices
-     for the charts;
-   - points IDS Charting's *Price Tails* at IDS Price Service. The old settings are kept, and
-     removing IDS Price Service puts them back;
-   - makes IDS Price Service start with Windows, and starts it now.
+## 3. If Windows blocks the setup file
 
-   The window ends with "Done.", and a coloured **dot** appears by the clock. It may be hidden
-   under the **^** arrow; drag it next to the clock to keep it in sight.
-7. **Wait for the first update.**
-   - It downloads the price history:
-     - for instruments IDS already had, from October 2003 to today;
-     - for new ones, the last 12 months.
-   - This takes **10 to 20 minutes**. Hover over the dot to see how it is going.
-   - **Keep IDS Charting closed until the dot turns green.**
+The setup file is not signed by a publisher Windows knows, so Windows may stop it the first
+time:
+
+- **"Windows protected your PC"** (SmartScreen): click *More info*, then *Run anyway*. This
+  happens once; the installed program does not ask again.
+- **"Smart App Control blocked an app that may be unsafe"**, with no *Run anyway*: Smart App
+  Control is on. It exists only on Windows 11 PCs that were set up fresh, and it blocks any
+  program without a known signature, which includes IDS Charting itself. To use IDS Charting,
+  turn it off: *Start → Windows Security → App & browser control → Smart App Control settings
+  → Off*. On some Windows versions it cannot be turned back on without resetting Windows.
 
 ## 4. Everyday use
 
@@ -111,8 +97,9 @@ Right-click the dot for these:
 | **Self-test** | Checks the price store, the connection to Yahoo, the IDS tables, the link for today's prices, and IDS Charting's settings. |
 | **Export logs** | Puts a zip on the desktop. Send it when something goes wrong. |
 | **Edit ETF list** | Opens the list of ETFs to follow (see below). |
+| **Manual** | Opens this manual. |
 | **Open log** | Shows today's log. |
-| **Exit** | Stops IDS Price Service until you next sign in to Windows. |
+| **Exit** | Stops IDS Price Service until you next sign in to Windows, or start *IDS Price Service* from the Start menu. |
 
 ### When prices are updated
 
@@ -207,36 +194,53 @@ writes to the IDS data. They are in `%LOCALAPPDATA%\IDS Price Service\backups`. 
 kept, and so is the very first one, from before IDS Price Service wrote anything.
 
 Please don't restore a backup yourself: IDS Price Service keeps its own record of what it
-wrote, and a restored backup no longer matches it. Use a fresh start instead, or ask for help.
+wrote, and a restored backup no longer matches it. Start again instead, or ask for help.
 
-**Fresh start**, if the IDS data is damaged, or the dot says "not the original IDS data":
+**Starting again from the original IDS data**, if the IDS data is damaged, or the dot says
+"not the original IDS data":
 
-1. Choose *Exit* from the dot's menu, and close IDS Charting.
-2. Replace `C:\IDSWin\Shared` and `C:\IDSWin\Private.V20` with the folders from `idswin.zip`.
-   This also removes anything saved in IDS Charting since the install, such as new analyses.
-3. Start IDS Price Service again: sign out and back in, or double-click `IdsPriceService.exe`
-   in `C:\Program Files (x86)\IDS Price Service`. It writes all the prices again from what it
-   has already downloaded.
+1. Close IDS Charting.
+2. Double-click `IDS Setup.exe`. It says IDS Price Service is already installed.
+3. Click **Start again from the original IDS data**, and confirm.
+   - This puts back IDS Charting's data as it was in 2003, and **removes anything saved in IDS
+     Charting since the install, such as new analyses.** A backup of what you had is made
+     first.
+   - IDS Price Service then writes all the prices again from what it has already downloaded.
+     Keep IDS Charting closed until the dot turns green.
 
-## 7. Removing IDS Price Service
+## 7. Updating and removing
 
-1. Choose *Exit* from the dot's menu.
-2. Right-click `uninstall-price-service.bat` and choose *Run as administrator*.
+**Updating.** To install a newer `IDS Setup.exe`, double-click it and click **Install**. It
+replaces the program, keeps all prices, settings and IDS data, and normally needs no permission
+question. Running the same version again offers **Repair**, which checks every setting again.
+An older setup file never replaces a newer installed version.
 
-IDS Charting's old *Price Tails* settings are put back, and IDS Price Service no longer starts
-with Windows. The charts keep the prices already written. The downloaded prices, logs and
-backups stay in `%LOCALAPPDATA%\IDS Price Service` until you delete that folder.
+**Removing IDS Price Service.** *Settings → Apps → Installed apps* (on Windows 10: *Settings →
+Apps → Apps & features*) → **IDS Price Service** → *Uninstall*.
+
+- IDS Charting's old *Price Tails* settings are put back, and IDS Price Service no longer starts
+  with Windows.
+- It asks whether to **delete the downloaded prices, logs and backups too**. The answer
+  normally is **No**: keeping them makes a later reinstall quick.
+- IDS Charting, its data and the database engine stay, and the charts keep the prices already
+  written.
+
+If you delete the downloaded prices and install again later, IDS Price Service refuses to write
+to IDS data it no longer recognises. Then use *Start again from the original IDS data* (section
+6).
 
 ## 8. Troubleshooting
 
 | Problem | What to do |
 |---|---|
-| `Runtime error 217` when IDS Charting starts | The database engine is not installed, or the old engine files are still in `C:\IDSWin`: repeat steps 2 and 3. |
-| Charts open but are completely blank | The Price Tails setting is missing (step 3). Without IDS Price Service, *Display Upto* may be after October 2003 (see [section 10](#10-using-ids-charting-without-ids-price-service)). |
-| "An error occurred while attempting to initialize the Borland Database Engine (error $2501)" | Repeat step 3 and restart the PC. |
-| "Network initialization failed" or `PDOXUSRS.NET` errors | Set NET DIR (step 4). |
+| `Runtime error 217` when IDS Charting starts | The database engine is not set up: run `IDS Setup.exe` again and click **Repair**. |
+| Charts open but are completely blank | Run `IDS Setup.exe` again and click **Repair**: it puts back the *Price Tails* setting. Without IDS Price Service, *Display Upto* may be after October 2003 (see [section 10](#10-using-ids-charting-without-ids-price-service)). |
+| "An error occurred while attempting to initialize the Borland Database Engine (error $2501)" | Run `IDS Setup.exe` again, click **Repair**, then restart the PC. |
+| "Network initialization failed" or `PDOXUSRS.NET` errors | Run `IDS Setup.exe` again and click **Repair**. If setup says to set NET DIR in BDE Administrator, follow its steps. |
 | "Directory is controlled by other .NET file" | Close IDS Charting, then delete the `*.NET` and `*.LCK` files in `C:\IDSWin\NetDir`, `C:\IDSWin\Shared` and `C:\IDSWin\Private.V20`. |
 | The window and text are tiny on a high-resolution screen | Right-click the shortcut → Properties → Compatibility → Change high DPI settings → tick *Override* → choose *System*. |
+| Setup says "Windows did not give permission" | The permission question was answered No, or not in time. Nothing was changed: click **Install** again and answer **Yes**. |
+| Setup says "Close IDS Charting first" | Close IDS Charting, then click Install again. |
 | The dot stays amber: "Close IDS Charting to finish the update" | Close IDS Charting. The update carries on within a minute, and the dot turns green when it is done. |
 | The dot is red | Hover over it for the reason. Run *Self-test*, then *Export logs*, and send the zip. |
 | No bar for today, or the *Today* panel is empty | Today's bar only shows on weekdays, from the 08:00 open until the evening update. Check that *View → DDE Setup → Enable DCOM Price Server* is ticked; *Self-test* checks the link. |
@@ -252,7 +256,8 @@ phone photo of the screen is fine for anything else.
 | Place | What is there |
 |---|---|
 | `C:\IDSWin` | IDS Charting. `Shared` holds the prices; `Private.V20` holds your folders, saved analyses and settings. |
-| `C:\Program Files (x86)\IDS Price Service` | The IDS Price Service program. |
+| `%LOCALAPPDATA%\Programs\IDS Price Service` | The IDS Price Service program, `mapping.csv` and this manual (`manual.html`, also under **Manual** in the dot's menu). |
+| `C:\Program Files (x86)\Borland\Common Files\BDE` | The database engine IDS Charting needs. |
 | `%LOCALAPPDATA%\IDS Price Service` | `prices.db`: every price downloaded. `etfs.txt`: the ETF list. `logs`, `backups`, and `settings.json`. |
 
 To open `%LOCALAPPDATA%`, type it in the File Explorer address bar.

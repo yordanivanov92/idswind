@@ -62,6 +62,9 @@ internal sealed class SetupWindow : Form
                 buttons.Controls.AddRange([_install, _close]);
                 break;
         }
+        AcceptButton = mode == LaunchMode.NewerInstalled ? _close : _install;
+        CancelButton = _close;
+        Shown += (_, _) => ActiveControl = mode == LaunchMode.NewerInstalled ? _close : _install;
         if (mode != LaunchMode.NewerInstalled) ShowPlan();
     }
 
@@ -71,9 +74,9 @@ internal sealed class SetupWindow : Form
     {
         _ids.Text = IdsFolder.Inspect(MachinePaths.Default.IdsFolder) switch
         {
-            IdsFolderState.Ids => "✓ IDS Charting in C:\\IDSWin (already there: your data is kept)",
-            IdsFolderState.Foreign => "✗ C:\\IDSWin holds something other than IDS Charting: move it away first",
-            _ => Payload.Ids() is null ? "✗ IDS Charting: " + MachineSetup.NoIds : "• IDS Charting in C:\\IDSWin",
+            IdsFolderState.Ids => "√ IDS Charting in C:\\IDSWin (already there: your data is kept)",
+            IdsFolderState.Foreign => "× C:\\IDSWin holds something other than IDS Charting: move it away first",
+            _ => Payload.Ids() is null ? "× IDS Charting: " + MachineSetup.NoIds : "• IDS Charting in C:\\IDSWin",
         };
         _bde.Text = "• the database engine IDS Charting needs";
         _service.Text = "• IDS Price Service, which keeps the charts up to date";
@@ -125,8 +128,8 @@ internal sealed class SetupWindow : Form
                 return;
             }
             var left = Needs();
-            _ids.Text = (left.Contains(MachineNeed.IdsMissing) ? "✗ " : "✓ ") + "IDS Charting in C:\\IDSWin";
-            _bde.Text = (left.Any(n => n is MachineNeed.BdeMissing or MachineNeed.NetDirSetting or MachineNeed.SharedMemory) ? "✗ " : "✓ ")
+            _ids.Text = (left.Contains(MachineNeed.IdsMissing) ? "× " : "√ ") + "IDS Charting in C:\\IDSWin";
+            _bde.Text = (left.Any(n => n is MachineNeed.BdeMissing or MachineNeed.NetDirSetting or MachineNeed.SharedMemory) ? "× " : "√ ")
                 + "the database engine IDS Charting needs";
             if (left.Contains(MachineNeed.IdsMissing))
             {
@@ -137,12 +140,12 @@ internal sealed class SetupWindow : Form
         }
         else
         {
-            _ids.Text = "✓ IDS Charting in C:\\IDSWin";
-            _bde.Text = "✓ the database engine IDS Charting needs";
+            _ids.Text = "√ IDS Charting in C:\\IDSWin";
+            _bde.Text = "√ the database engine IDS Charting needs";
         }
 
         var user = await Task.Run(() => InstallSteps.Run(new UserSetup(_log), Environment.ProcessPath!, InstallPaths.Default, _settings, _log));
-        _service.Text = (user.Count == 0 ? "✓ " : "✗ ") + "IDS Price Service, which keeps the charts up to date";
+        _service.Text = (user.Count == 0 ? "√ " : "× ") + "IDS Price Service, which keeps the charts up to date";
         var problems = new List<string>();
         if (Needs().Any(n => n != MachineNeed.PriceHelper))
             problems.Add("Some settings of the computer are still missing: run IDS Setup again and press Repair.");

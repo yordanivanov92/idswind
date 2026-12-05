@@ -47,6 +47,7 @@ public static class InstallSteps
         Step("Shortcuts", () => steps.CreateShortcuts(p));
         Step("The entry in Settings → Apps", () => steps.WriteUninstallEntry(p));
         Step("Starting IDS Price Service", () => steps.StartApp(p));
+        log.LogInformation("Setup (user part) done in {Folder}: {Count} problems", p.ProgramFolder, problems.Count);
         return problems;
     }
 }

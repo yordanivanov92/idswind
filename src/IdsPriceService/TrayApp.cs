@@ -59,6 +59,7 @@ internal sealed class TrayApp : ApplicationContext
     private DateTime _tailsSeen;
     private bool _tailsHandled;
     private bool _exiting;
+    private bool _rewriteDue;
     private EventWaitHandle? _exitSignal;
 
     public TrayApp(ServicePaths paths, ServiceSettings settings, FileLoggerProvider logs, ILogger log)
@@ -140,8 +141,27 @@ internal sealed class TrayApp : ApplicationContext
         else if (_bridgeProblem is not null) Balloon("No live prices", _bridgeProblem, ToolTipIcon.Warning);
         // The start-up catch-up, once the message loop runs.
         var once = new System.Windows.Forms.Timer { Interval = 3_000 };
-        once.Tick += (_, _) => { once.Dispose(); CheckSchedule(); };
+        once.Tick += (_, _) => { once.Dispose(); _rewriteDue = ClassicRewriteDue(); CheckSchedule(); };
         once.Start();
+    }
+
+    /// <summary>A new or restored IDS folder while the store already has prices: write it now (see Scheduler).</summary>
+    private bool ClassicRewriteDue()
+    {
+        if (_classic is null) return false;
+        try
+        {
+            var storeHasPrices = _store.GetInstruments().Any(i => _store.GetLastDailyDate(i.Symbol) is not null);
+            var due = Scheduler.IsClassicRewriteDue(storeHasPrices,
+                new FileClassicDatabase(_settings.IdsFolder).AllHistory().Select(h => h.Updated));
+            if (due) _log.LogInformation("The IDS folder holds only the original data: writing the downloaded prices to it now");
+            return due;
+        }
+        catch (Exception e)
+        {
+            _log.LogWarning("Cannot tell whether the IDS folder needs writing ({Reason})", e.Message);
+            return false;
+        }
     }
 
     private SymbolResolver LoadResolver() => new(_store.GetInstruments(),
@@ -158,7 +178,9 @@ internal sealed class TrayApp : ApplicationContext
         var classicWaiting = last is { ClassicPending: true } && _classic is not null && !_classic.IsProgramRunning();
         var retry = Scheduler.IsRetryDue(now, last);
         var resting = last is { Problem: not null } && now - last.Finished < RetryAfterFailure;
-        if ((due || classicWaiting || retry) && !resting) StartRun();
+        var rewrite = _rewriteDue && _classic is not null && !_classic.IsProgramRunning();
+        if (rewrite) _rewriteDue = false;
+        if ((due || classicWaiting || retry || rewrite) && !resting) StartRun();
         else UpdateStatus();
     }
 

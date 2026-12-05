@@ -1,36 +1,40 @@
-# Windows 11 test checklist
+# Windows 10 / 11 test checklist
 
-Everything here works in the test setup (Wine on Linux), but nothing has been tried on a real
-Windows PC yet. Please go through the steps in order. For each one, note **OK** or what
-happened instead, and send what the **Send me** line asks for.
+Everything here works in the test setup (Wine on Linux, which programs see as Windows 10), but
+nothing has been tried on a real Windows PC yet. Please go through the steps in order. For each
+one, note **OK** or what happened instead, and send what the **Send me** line asks for. Note
+whether the PC runs **Windows 10 or 11**.
 
 The quickest thing to send, whenever something goes wrong, is the zip from **Export logs**
 (right-click the coloured dot by the clock). A phone photo of the screen is fine for anything
 else.
 
-Before you start, keep a copy of `idswin.zip`. If the IDS data ever gets into a bad state, a
-fresh copy of `Shared` and `Private.V20` from it starts everything again (see the end of this
-page).
+All you need is `IDS Setup.exe`. Keep a copy of it: it also starts everything again if the IDS
+data ever gets into a bad state (see the end of this page).
 
-## A. IDS Charting on its own
+## A. Installing
 
-1. **Install IDS Charting**: steps 1 to 5 of `MANUAL.md`.
-   - **Expected:** IDS Charting starts. A chart drawn with *Display Upto* set to `03/10/2003`
-     shows prices up to October 2003.
-   - **Send me:** the exact text of any error box, and the step it came after.
-
-## B. IDS Price Service
-
-2. **Install the service**: close IDS Charting, then right-click `install-price-service.bat` and
-   choose *Run as administrator*.
-   - Do this signed in as the person who uses IDS Charting. If Windows asks for a different
-     (administrator) account's password, say so: the settings may have gone to that account
-     instead (see "Things I could not check" below).
+1. **Start setup**: signed in as the person who uses IDS Charting, double-click `IDS Setup.exe`
+   (not *Run as administrator*).
    - Windows may warn that the program is not recognised ("Windows protected your PC"). Choose
      *More info*, then *Run anyway*.
-   - **Expected:** the window ends with "Done." A coloured dot appears by the clock. It may be
-     under the ^ arrow; drag it next to the clock to keep it in sight.
-   - **Send me:** a photo of the window if it stops with a message.
+   - If Windows says **Smart App Control** blocked it, with no *Run anyway*: see section 3 of
+     `MANUAL.md`, and tell me.
+   - **Expected:** a window "IDS Charting and IDS Price Service" listing what it sets up, and
+     "Windows will ask once for permission to change the computer".
+   - **Send me:** a photo of the window.
+
+2. **Install**: click **Install**.
+   - First answer **No** to Windows' permission question. **Expected:** "Windows did not give
+     permission. Nothing on the computer was changed." Click Install again and answer **Yes**.
+   - If Windows asks for another (administrator) account's password, say so: see "Things I could
+     not check" below.
+   - **Expected:** each line gets a √, the window says "Done", and a coloured dot appears by the
+     clock (perhaps under the ^ arrow; drag it next to the clock). There is an *IDS Charting*
+     shortcut on the desktop, and *IDS Price Service* in *Settings → Apps*.
+   - **Send me:** a photo of the window, especially if a line has a ×.
+
+## B. Using it
 
 3. **First update**: leave IDS Charting closed. Hover over the dot now and then.
    - **Expected:** amber "Updating prices…", then a message that the first update is done,
@@ -99,13 +103,18 @@ page).
       its list with 12 months of prices.
     - **Send me:** whether it appeared.
 
-11. **Uninstall** (last): right-click the dot and choose *Exit*. Then right-click
-    `uninstall-price-service.bat` and choose *Run as administrator*.
-    - **Expected:** the dot is gone and does not come back after a restart. The charts keep the
-      prices written so far. *View > DDE Setup* shows the settings from before the install
-      (not `127.0.0.1`).
+11. **Setup again**: with IDS Charting closed, double-click `IDS Setup.exe` again.
+    - **Expected:** "IDS Price Service is already installed", with **Repair**. Click Repair:
+      there is no permission question, the lines get a √, and the dot comes back.
+    - **Send me:** a photo if anything else happens.
+
+12. **Uninstall** (last): *Settings → Apps* → **IDS Price Service** → *Uninstall*. Answer **No**
+    to "Also delete the downloaded prices, logs and backups?".
+    - **Expected:** the dot is gone and does not come back after a restart. IDS Charting still
+      starts, and its charts keep the prices written so far. *View > DDE Setup* shows the
+      settings from before the install (not `127.0.0.1`).
     - **Send me:** a photo of DDE Setup after uninstalling.
-    - To keep using the service, install it again afterwards (step 2). The prices already
+    - To keep using the service, run `IDS Setup.exe` again afterwards. The prices already
       downloaded are reused, so it is quick.
 
 ## Things I could not check without Windows
@@ -117,11 +126,11 @@ page).
 - **The database engine called from a background task** (steps 3 and 7). This worked in the
   test setup.
 - **The administrator's settings instead of yours (step 2).** If your Windows account is not an
-  administrator, *Run as administrator* runs the setup as another account.
-  - The Price Tails settings and "start with Windows" then go to that account, so the dot does
-    not come back after a restart.
-  - Fix: make your own account an administrator for the install, or tell me and I will change
-    the installer.
+  administrator, Windows asks for an administrator's password. Only the part that changes the
+  computer (IDS folder, database engine, price helper) runs as that account; your own settings
+  are written as you. Please tell me if the dot does not come back after a restart.
+- **The permission question itself (step 2).** The test setup has no such question, so this is
+  its first real test.
 
 ## Things to know
 
@@ -154,18 +163,15 @@ page).
   runs. A few companies could not be matched for certain and were added as new instruments
   (the old ones keep their 2003 data): Big Yellow (BYG), Close Brothers (CBG), Great Portland
   Estates (GPE), Inchcape (INCH) and Workspace (WKP).
-  - Changing this afterwards needs a fresh start (below), so tell me first.
+  - Changing this afterwards needs starting again from the original IDS data (below), so tell me first.
 - **Backups.** Before each update that writes to the IDS data, a copy of `Shared` and
   `Private.V20` is put in `%LOCALAPPDATA%\IDS Price Service\backups`. The last 10 are kept, and
   so is the very first one, from before the service wrote anything.
   - Please don't restore these yourself. The service keeps its own record of what it wrote,
     and a restored backup no longer matches it.
-  - Use the fresh start instead, or send me the details.
-- **Fresh start**, if the IDS data is damaged or the service says "not the original IDS data":
-  1. Choose *Exit* from the dot's menu and close IDS Charting.
-  2. Replace `C:\IDSWin\Shared` and `C:\IDSWin\Private.V20` with the folders from
-     `idswin.zip`. This also removes anything saved in IDS Charting since the install, such as
-     new analyses.
-  3. Start IDS Price Service again: sign out and in, or double-click `IdsPriceService.exe` in
-     `C:\Program Files (x86)\IDS Price Service`. It writes all the prices again from what it has
-     already downloaded.
+  - Start again from the original IDS data instead (below), or send me the details.
+- **Starting again from the original IDS data**, if the IDS data is damaged or the service
+  says "not the original IDS data": close IDS Charting, double-click `IDS Setup.exe`, and click
+  **Start again from the original IDS data**. This also removes anything saved in IDS Charting
+  since the install, such as new analyses (a backup is made first). It then writes all the
+  prices again from what it has already downloaded.
