@@ -1,3 +1,4 @@
+using Ids.Service.Setup;
 namespace Ids.Service.Tests;
 
 /// <summary>An in-memory registry key.</summary>
@@ -79,7 +80,7 @@ public class PriceTailsSettingsTests
         PriceTailsSettings.Apply(key, 18731);
         Assert.Equal("exchange=yahoo_europe&symbol=<SYMBOL>", key.Values["DDEPostData"]);
         PriceTailsSettings.Restore(key);
-        Assert.Empty(key.Values);
+        Assert.Equal(new Dictionary<string, object> { ["Price Tails"] = 1 }, key.Values);   // charts need it in every case
     }
 
     [Fact]
@@ -106,6 +107,51 @@ public class PriceTailsSettingsTests
         Assert.Contains(problems, p => p.Contains("Use DDE or Internet") && p.Contains("DDE") && p.Contains("Internet"));
         Assert.Contains(problems, p => p.Contains("DDEServerURL"));
         Assert.DoesNotContain(problems, p => p.Contains("Price Tails"));
+    }
+}
+
+public class IdsDefaultsTests
+{
+    [Fact]
+    public void Seeding_a_new_profile_writes_all_defaults()
+    {
+        var key = new MemoryKey();
+        Assert.Equal(33, IdsDefaults.SeedMissing(key));
+        Assert.Equal("HI", key.Values["DDEHighField"]);
+        Assert.Equal(",", key.Values["DDEBetweenFields"]);
+        Assert.Equal(0x244, key.Values["Chart Height"]);
+        Assert.Equal(@"C:\IDSWin\Shared\", key.Values["Shared Directory"]);
+    }
+
+    [Fact]
+    public void Seeding_keeps_existing_values()
+    {
+        var key = new MemoryKey { Values = { ["DDEServerHostAddress"] = "127.0.0.1" } };
+        Assert.Equal(32, IdsDefaults.SeedMissing(key));
+        Assert.Equal("127.0.0.1", key.Values["DDEServerHostAddress"]);
+    }
+
+    [Fact]
+    public void Seed_then_apply_gives_the_bridge_values_and_a_backup_of_the_ids_defaults()
+    {
+        var key = new MemoryKey();
+        IdsDefaults.SeedMissing(key);
+        PriceTailsSettings.Apply(key, 18731);
+        Assert.Equal("127.0.0.1", key.Values["DDEServerHostAddress"]);
+        Assert.Equal("212.23.11.107", key.Subkeys[PriceTailsSettings.BackupName].Values["DDEServerHostAddress"]);
+        Assert.Equal("LO", key.Values["DDELowField"]);
+    }
+
+    [Fact]
+    public void Price_tails_is_left_at_1_on_restore()
+    {
+        var key = new MemoryKey();
+        IdsDefaults.SeedMissing(key);
+        PriceTailsSettings.Apply(key, 18731);
+        Assert.False(key.Subkeys[PriceTailsSettings.BackupName].Values.ContainsKey("Price Tails"));
+        PriceTailsSettings.Restore(key);
+        Assert.Equal(1, key.Values["Price Tails"]);
+        Assert.Equal("DDE", key.Values["Use DDE or Internet"]);
     }
 }
 

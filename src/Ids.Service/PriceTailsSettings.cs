@@ -24,7 +24,9 @@ public static class PriceTailsSettings
         ["Price Tails"] = 1,   // without it every chart is blank
     };
 
-    private static IEnumerable<string> Touched => Wanted(0).Keys.Append("DDEPostData");
+    /// <summary>The values backed up and put back on uninstall. "Price Tails" is not one of them: without it every
+    /// chart is blank, with or without IDS Price Service, so it stays at 1.</summary>
+    private static IEnumerable<string> Touched => Wanted(0).Keys.Where(k => k != "Price Tails").Append("DDEPostData");
 
     public static void Apply(IRegistryKey ids, int port)
     {
