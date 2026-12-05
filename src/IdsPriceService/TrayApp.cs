@@ -280,7 +280,8 @@ internal sealed class TrayApp : ApplicationContext
     {
         try
         {
-            var zip = LogExport.Create(_paths, _store, Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), DateTimeOffset.Now);
+            var zip = LogExport.Create(_paths, _store, Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory),
+                DateTimeOffset.Now, _settings.IdsFolder);
             Process.Start("explorer.exe", $"/select,\"{zip}\"");
         }
         catch (Exception e)

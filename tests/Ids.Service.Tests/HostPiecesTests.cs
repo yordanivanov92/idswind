@@ -85,6 +85,36 @@ public sealed class LogExportTests : IDisposable
     }
 }
 
+public sealed class LogExportTableSizesTests : IDisposable
+{
+    private readonly TempDir _dir = new();
+
+    public void Dispose() => _dir.Dispose();
+
+    [Fact]
+    public void Summary_lists_the_size_of_each_ids_table_file()
+    {
+        // LO_DATA.MB grows with every write until BDE reuses its free space: the sizes show it on the PC
+        var paths = new ServicePaths(Path.Combine(_dir.Path, "app"));
+        var ids = Path.Combine(_dir.Path, "IDSWin");
+        Directory.CreateDirectory(Path.Combine(ids, "Shared"));
+        Directory.CreateDirectory(Path.Combine(ids, "Private.V20"));
+        File.WriteAllBytes(Path.Combine(ids, "Shared", "LO_DATA.MB"), new byte[4096]);
+        File.WriteAllBytes(Path.Combine(ids, "Private.V20", "symbols.DB"), new byte[2048]);
+        File.WriteAllBytes(Path.Combine(ids, "Shared", "PDOXUSRS.LCK"), new byte[10]);
+        using var store = new PriceStore(paths.Store);
+
+        var zip = LogExport.Create(paths, store, _dir.Path, new DateTimeOffset(2026, 12, 4, 18, 0, 0, TimeSpan.Zero), ids);
+
+        using var archive = ZipFile.OpenRead(zip);
+        using var reader = new StreamReader(archive.GetEntry("store-summary.txt")!.Open());
+        var summary = reader.ReadToEnd();
+        Assert.Contains($"{Path.Combine("Shared", "LO_DATA.MB")}\t4,096", summary);
+        Assert.Contains($"{Path.Combine("Private.V20", "symbols.DB")}\t2,048", summary);
+        Assert.DoesNotContain("PDOXUSRS", summary);
+    }
+}
+
 public class SelfTestTests
 {
     [Fact]
