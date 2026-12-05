@@ -26,7 +26,7 @@ internal sealed class BdeTable : IDisposable
     public BdeTable(IntPtr db, string path)
     {
         Path = path;
-        _fields = ParadoxTable.Open(path).Fields
+        _fields = ParadoxTable.ReadFields(path)
             .Select((f, i) => (f.Name, No: (ushort)(i + 1), f.Type, f.Size))
             .ToDictionary(f => f.Name, f => (f.No, f.Type, f.Size), StringComparer.OrdinalIgnoreCase);
         Check(DbiOpenTable(db, path, "PARADOX", null, null, 0, dbiREADWRITE, dbiOPENSHARED, xltFIELD, 0,

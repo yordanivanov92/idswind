@@ -5,7 +5,8 @@ namespace Ids.Classic.Paradox;
 
 /// <summary>
 /// Read-only Paradox 7 table reader (port of tools/paradox/px.py). Reads the .DB file and,
-/// for BLOB/memo fields, the sibling .MB file. Never writes.
+/// for BLOB/memo fields, the sibling .MB file, into memory (<see cref="ReadFields"/> reads only the header).
+/// Never writes.
 /// </summary>
 public sealed class ParadoxTable
 {
@@ -34,34 +35,51 @@ public sealed class ParadoxTable
         _db = ReadShared(path);
         _recSize = BinaryPrimitives.ReadUInt16LittleEndian(_db.AsSpan(0));
         _hdrSize = BinaryPrimitives.ReadUInt16LittleEndian(_db.AsSpan(2));
-        int fileType = _db[4];
         _blockSize = _db[5] * 1024;
         RecordCount = (int)BinaryPrimitives.ReadUInt32LittleEndian(_db.AsSpan(6));
         _firstBlock = BinaryPrimitives.ReadUInt16LittleEndian(_db.AsSpan(0x0E));
-        int nFields = BinaryPrimitives.ReadUInt16LittleEndian(_db.AsSpan(0x21));
-        int version = _db[0x39];
+        Fields = ParseFields(_db, _enc);
+
+        var mbPath = System.IO.Path.ChangeExtension(path, ".MB");
+        if (!File.Exists(mbPath)) mbPath = System.IO.Path.ChangeExtension(path, ".mb");
+        _mb = File.Exists(mbPath) ? ReadShared(mbPath) : null;
+    }
+
+    /// <summary>The field list from the table's header only (no records, no .MB file).</summary>
+    public static IReadOnlyList<(string Name, char Type, int Size)> ReadFields(string dbPath)
+    {
+        using var fs = new FileStream(dbPath, FileMode.Open, FileAccess.Read, FileShare.ReadWrite | FileShare.Delete);
+        var size = new byte[4];
+        fs.ReadExactly(size);
+        var header = new byte[Math.Min(BinaryPrimitives.ReadUInt16LittleEndian(size.AsSpan(2)), (int)fs.Length)];
+        fs.Position = 0;
+        fs.ReadExactly(header);
+        return ParseFields(header, Encoding.GetEncoding(1252));
+    }
+
+    private static List<(string, char, int)> ParseFields(byte[] db, Encoding enc)
+    {
+        int fileType = db[4];
+        int nFields = BinaryPrimitives.ReadUInt16LittleEndian(db.AsSpan(0x21));
+        int version = db[0x39];
 
         int off = version >= 5 && (fileType == 0 || fileType == 2) ? 0x78 : 0x58;
         var types = new (char Type, int Size)[nFields];
         for (int i = 0; i < nFields; i++)
         {
-            byte t = _db[off + 2 * i];
-            types[i] = (FieldTypes.TryGetValue(t, out var c) ? c : '?', _db[off + 2 * i + 1]);
+            byte t = db[off + 2 * i];
+            types[i] = (FieldTypes.TryGetValue(t, out var c) ? c : '?', db[off + 2 * i + 1]);
         }
         int p = off + 2 * nFields + 4 + 4 * nFields;
         p += version >= 0x0C ? 261 : 79; // table name
         var fields = new List<(string, char, int)>(nFields);
         for (int i = 0; i < nFields; i++)
         {
-            int end = Array.IndexOf(_db, (byte)0, p);
-            fields.Add((_enc.GetString(_db, p, end - p), types[i].Type, types[i].Size));
+            int end = Array.IndexOf(db, (byte)0, p);
+            fields.Add((enc.GetString(db, p, end - p), types[i].Type, types[i].Size));
             p = end + 1;
         }
-        Fields = fields;
-
-        var mbPath = System.IO.Path.ChangeExtension(path, ".MB");
-        if (!File.Exists(mbPath)) mbPath = System.IO.Path.ChangeExtension(path, ".mb");
-        _mb = File.Exists(mbPath) ? ReadShared(mbPath) : null;
+        return fields;
     }
 
     /// <summary>IdsWinV2 and BDE keep the tables open read/write; File.ReadAllBytes (FileShare.Read)

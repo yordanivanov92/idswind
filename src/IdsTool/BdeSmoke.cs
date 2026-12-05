@@ -1,6 +1,7 @@
 using Ids.Classic.Bde;
 using Ids.Classic.Db;
 using Ids.Classic.Prices;
+using Ids.Core.Mapping;
 using Ids.Core.Model;
 using Ids.Core.Providers;
 using Ids.Core.Series;
@@ -18,11 +19,13 @@ internal static class BdeSmoke
             case "update" when a.Length == 5: return await Update(a[2], a[3], a[4]);
             case "insert" when a.Length == 6: return await Insert(a[2], a[3], a[4], a[5]);
             case "verify" when a.Length >= 5 && a.Length % 2 == 1: return Verify(a[2], a[3..]);
+            case "churn" when a.Length == 5: return Churn(a[2], int.Parse(a[3]), a[4]);
             default:
                 Console.Error.WriteLine("""
                     usage: IdsTool bde-smoke update <idsRoot> <market> <yahoo.json>
                            IdsTool bde-smoke insert <idsRoot> <yahooSymbol> <title> <yahoo.json>
                            IdsTool bde-smoke verify <idsRoot> <market> <slot> [<market> <slot> ...]
+                           IdsTool bde-smoke churn <idsRoot> <rounds> <mapping.csv>
                     """);
                 return 2;
         }
@@ -60,6 +63,45 @@ internal static class BdeSmoke
             title.ToUpperInvariant(), new ClassicSymbolRow(key, null, symbol, null));
         Console.WriteLine($"inserted {symbol} as {key} slot {slot}: {series.Count} days {started}..{r.Updated}");
         return 0;
+    }
+
+    /// <summary>
+    /// Bench check of the table files' growth under nightly rewrites: round 1 extends every linked instrument
+    /// (the mapping's links) to <c>rounds</c> weekdays before today, like the first write after the backfill;
+    /// each later round adds one weekday, like a nightly update. Prints the .MB sizes and the time per round.
+    /// The added days repeat the last price: only the sizes matter.
+    /// </summary>
+    private static int Churn(string root, int rounds, string mappingPath)
+    {
+        using var db = new BdeClassicDatabase(root);
+        var keys = MappingFile.Load(mappingPath).Values.Where(e => e.IsLink).Select(e => e.IdsKey!).Distinct()
+            .Where(k => db.GetHistory(k) is not null && db.GetData(k) is not null).ToList();
+        var end = LondonCalendar.PreviousWeekday(DateOnly.FromDateTime(DateTime.Today));
+        for (int i = 1; i < rounds; i++) end = LondonCalendar.PreviousWeekday(end);
+        Console.WriteLine($"{keys.Count} instruments");
+        Sizes(root, "before", TimeSpan.Zero);
+        for (int round = 1; round <= rounds; round++, end = LondonCalendar.Weekdays(end.AddDays(1), end.AddDays(7)).First())
+        {
+            var clock = System.Diagnostics.Stopwatch.StartNew();
+            foreach (var key in keys)
+            {
+                var h = db.GetHistory(key)!;
+                var series = ClassicLayout.ReadSeries(db.GetData(key)!, h);
+                var last = series[^1];
+                series.AddRange(LondonCalendar.Weekdays(last.Date.AddDays(1), end).Select(d => last with { Date = d }));
+                var r = ClassicLayout.Build(h.Started, series);
+                db.UpdatePrices(ClassicRowFactory.WithLayout(h, r), r.Data with { Market = key });
+            }
+            Sizes(root, $"round {round} (to {end:yyyy-MM-dd})", clock.Elapsed);
+        }
+        return 0;
+    }
+
+    private static void Sizes(string root, string label, TimeSpan took)
+    {
+        long Size(string table) => new FileInfo(ClassicPaths.Shared(root, table)).Length;
+        Console.WriteLine($"{label}: LO_DATA.MB {Size("LO_DATA.MB"):N0}, MS_DATA.MB {Size("MS_DATA.MB"):N0}, " +
+            $"IT_DATA.MB {Size("IT_DATA.MB"):N0}, History.MB {Size("History.MB"):N0} bytes ({took.TotalSeconds:0.0} s)");
     }
 
     private static int Verify(string root, string[] pairs)

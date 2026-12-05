@@ -29,6 +29,15 @@ public class ParadoxTableTests
     }
 
     [Fact]
+    public void Field_list_is_read_from_the_header_alone()
+    {
+        // BDE writes open a table per instrument: reading its whole .DB and 50 MB .MB each time made a run slow
+        TestData.RequireData();
+        foreach (var table in new[] { "shared/History.DB", "shared/LO_DATA.DB", "shared/Category.DB", "private.V20/symbols.DB" })
+            Assert.Equal(ParadoxTable.Open(TestData.Path_(table)).Fields, ParadoxTable.ReadFields(TestData.Path_(table)));
+    }
+
+    [Fact]
     public void Symbols_table_has_reuters_symbol()
     {
         TestData.RequireData();
