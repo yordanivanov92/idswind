@@ -69,6 +69,31 @@ public sealed class ClassicAdapterTests
     }
 
     [Fact]
+    public void Weekly_and_monthly_prices_before_the_download_stay_as_ids_had_them()
+    {
+        // Travis Perkins, 1995-97: IDS's weekly and monthly lows sit a little above its daily ones, and saved
+        // analyses are drawn on them. Weeks and months that end before the download are kept (scaled with the days).
+        var march3 = new DateOnly(2003, 3, 3);
+        var march = LondonCalendar.MonthKey(march3);
+        var r = ClassicLayout.Build(Started, Old(Started, OldLast), [new HighLow(march3, 470m, 480m)], [new HighLow(march, 465m, 485m)]);
+        _db.History["LO,0001"] = ClassicRowFactory.NewHistory("LO,0001", 1, "Barclays Bank PLC (TO)", Started, r);
+        _db.Data["LO,0001"] = r.Data with { Market = "LO,0001" };
+        var store = Store(StoreFirst, new DateOnly(2003, 12, 31), 0.92m);
+
+        Adapter().Apply(Linked(), store);
+
+        var (h, d) = (_db.GetHistory("LO,0001")!, _db.GetData("LO,0001")!);
+        var weeks = ClassicLayout.ReadWeeks(d, h).ToDictionary(p => p.Date);
+        var months = ClassicLayout.ReadMonths(d, h).ToDictionary(p => p.Date);
+        Assert.Equal(new HighLow(march3, 432.4m, 441.6m), weeks[march3]);
+        Assert.Equal(new HighLow(march, 427.8m, 446.2m), months[march]);
+        // the week and month the download starts in are made from the days
+        var firstWeek = store.Where(b => b.Date < StoreFirst.AddDays(7)).ToList();
+        Assert.Equal(new HighLow(StoreFirst, firstWeek.Min(b => b.Low), firstWeek.Max(b => b.High)), weeks[StoreFirst]);
+        Assert.Equal(new DateOnly(2003, 12, 29), weeks.Keys.Max());
+    }
+
+    [Fact]
     public void Second_apply_is_idempotent()
     {
         AddBarclays();

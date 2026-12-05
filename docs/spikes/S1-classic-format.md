@@ -29,7 +29,11 @@ Screenshots: `/tmp/claude-0/s/715349276973/scratchpad/s1/` (not committed).
 
 - `ClassicLayout.WindowSlots = 30`, `WindowKeep = 10` (daily, weekly and monthly).
 - No main-block padding, no tail bytes.
-- Weekly and monthly are recomputed from the weekday series.
+- Weekly and monthly are recomputed from the weekday series, except that a linked instrument keeps
+  IDS's own values for the weeks and months that end before the downloaded prices (scaled with the
+  days). Across the 111 linked instruments (`IdsTool rebuild-check`), 91 match the days exactly;
+  11 differ only in their first week or month (1978-79); 9 mid-caps added later (Travis Perkins,
+  Victrex, Rathbone, AG Barr...) have weekly/monthly lows 1-3% above their daily lows in 1995-97.
 - New instruments:
   - `Factor` = largest power of 10 (1…10000) with highest price × Factor ≤ 65,535;
   - `Slot = max + 1`;

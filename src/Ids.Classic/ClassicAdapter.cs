@@ -78,7 +78,12 @@ public sealed class ClassicAdapter(IClassicDatabase db, ILogger log, Action<stri
         }
 
         var series = SeriesMath.Scale(before, ratio).Concat(SeriesMath.FillWeekdays(bars, storeFirst, bars[^1].Date)).ToList();
-        var layout = ClassicLayout.Build(h.Started, series);
+        // IDS's own weekly and monthly values for the weeks and months that end before the store's prices: on a
+        // few instruments they differ from what the days give (Travis Perkins 1995-97), and analyses are drawn on them
+        var keptWeeks = SeriesMath.Scale(ClassicLayout.ReadWeeks(d, h).Where(w => w.Date.AddDays(7) <= storeFirst).ToList(), ratio);
+        var keptMonths = SeriesMath.Scale(ClassicLayout.ReadMonths(d, h)
+            .Where(m => new DateOnly(m.Date.Year, m.Date.Month, 1).AddMonths(1) <= storeFirst).ToList(), ratio);
+        var layout = ClassicLayout.Build(h.Started, series, keptWeeks, keptMonths);
         var row = ClassicRowFactory.WithLayout(h, layout);
         var data = layout.Data with { Market = key };
         if (Same(h, d, row, data)) return;

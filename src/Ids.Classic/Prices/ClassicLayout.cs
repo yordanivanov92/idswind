@@ -27,18 +27,22 @@ public static class ClassicLayout
     public const int WindowSlots = 30;
     public const int WindowKeep = 10;
 
-    public static ClassicLayoutResult Build(DateOnly started, IReadOnlyList<HighLow> weekdaySeries)
+    /// <param name="keptWeeks">Weekly values to store as they are instead of computing them from the days
+    /// (keyed by Monday): IDS's own, for the weeks before the downloaded prices.</param>
+    /// <param name="keptMonths">The same for months (keyed by <see cref="LondonCalendar.MonthKey"/>).</param>
+    public static ClassicLayoutResult Build(DateOnly started, IReadOnlyList<HighLow> weekdaySeries,
+        IReadOnlyList<HighLow>? keptWeeks = null, IReadOnlyList<HighLow>? keptMonths = null)
     {
         if (weekdaySeries.Count == 0) throw new ArgumentException("empty series", nameof(weekdaySeries));
         var series = weekdaySeries.Where(x => x.Date >= started).OrderBy(x => x.Date).ToList();
         var last = series[^1].Date;
 
         var (dMain, dFrom, dUpto, dWin) = Lay(Keys(FirstWeekday(started), last, NextWeekday), series, AddWeekdays);
-        var weeks = SeriesMath.Weekly(series);
-        var (wMain, wFrom, wUpto, wWin) = Lay(Keys(LondonCalendar.MondayOf(started), weeks[^1].Date, d => d.AddDays(7)),
+        var weeks = Keep(SeriesMath.Weekly(series), keptWeeks);
+        var (wMain, wFrom, wUpto, wWin) = Lay(Keys(LondonCalendar.MondayOf(started), weeks[^1].Date, NextWeek),
             weeks, (d, n) => d.AddDays(7 * n));
-        var months = SeriesMath.Monthly(series);
-        var (mMain, mFrom, mUpto, mWin) = Lay(Keys(LondonCalendar.MonthKey(started), months[^1].Date, d => AddMonths(d, 1)),
+        var months = Keep(SeriesMath.Monthly(series), keptMonths);
+        var (mMain, mFrom, mUpto, mWin) = Lay(Keys(LondonCalendar.MonthKey(started), months[^1].Date, NextMonth),
             months, AddMonths);
 
         var hi = series.MaxBy(x => x.High)!;   // first occurrence
@@ -49,23 +53,47 @@ public static class ClassicLayout
     }
 
     /// <summary>The stored daily series: main-block slots before the window, then the window; zero pairs skipped.</summary>
-    public static List<HighLow> ReadSeries(ClassicDataRow data, ClassicHistoryRow history)
+    public static List<HighLow> ReadSeries(ClassicDataRow data, ClassicHistoryRow history) =>
+        Read(data.Days, FirstWeekday(history.Started), FirstWeekday(history.DailyFrom), history.Days, NextWeekday);
+
+    /// <summary>The stored weekly values, keyed by Monday, read like <see cref="ReadSeries"/>.</summary>
+    public static List<HighLow> ReadWeeks(ClassicDataRow data, ClassicHistoryRow history) =>
+        Read(data.Weeks, LondonCalendar.MondayOf(history.Started), history.WeeklyFrom, history.Weeks, NextWeek);
+
+    /// <summary>The stored monthly values, keyed by <see cref="LondonCalendar.MonthKey"/>, read like <see cref="ReadSeries"/>.</summary>
+    public static List<HighLow> ReadMonths(ClassicDataRow data, ClassicHistoryRow history) =>
+        Read(data.Months, LondonCalendar.MonthKey(history.Started), history.MonthlyFrom, history.Months, NextMonth);
+
+    private static List<HighLow> Read(byte[] main, DateOnly first, DateOnly from, byte[] window, Func<DateOnly, DateOnly> next)
     {
         var result = new List<HighLow>();
-        var main = PriceBlob.Decode(data.Days);
-        var day = FirstWeekday(history.Started);
-        for (int i = 0; i < main.Length && day < history.DailyFrom; i++, day = NextWeekday(day))
-            Add(result, day, main[i]);
-        var window = PriceBlob.Decode(history.Days);
-        day = FirstWeekday(history.DailyFrom);
-        for (int i = 0; i < window.Length; i++, day = NextWeekday(day))
-            Add(result, day, window[i]);
+        var key = first;
+        foreach (var p in PriceBlob.Decode(main))
+        {
+            if (key >= from) break;
+            Add(result, key, p);
+            key = next(key);
+        }
+        key = from;
+        foreach (var p in PriceBlob.Decode(window))
+        {
+            Add(result, key, p);
+            key = next(key);
+        }
         return result;
     }
 
     private static void Add(List<HighLow> list, DateOnly d, (int Low, int High) p)
     {
         if (p != (0, 0)) list.Add(new HighLow(d, PriceBlob.FromRaw(p.Low), PriceBlob.FromRaw(p.High)));
+    }
+
+    private static List<HighLow> Keep(List<HighLow> computed, IReadOnlyList<HighLow>? kept)
+    {
+        if (kept is null || kept.Count == 0) return computed;
+        var byKey = computed.ToDictionary(p => p.Date);
+        foreach (var p in kept) byKey[p.Date] = p;
+        return byKey.Values.OrderBy(p => p.Date).ToList();
     }
 
     private static List<DateOnly> Keys(DateOnly first, DateOnly last, Func<DateOnly, DateOnly> next)
@@ -101,6 +129,10 @@ public static class ClassicLayout
         for (int i = 0; i < n; i++) d = NextWeekday(d);
         return d;
     }
+
+    private static DateOnly NextWeek(DateOnly monday) => monday.AddDays(7);
+
+    private static DateOnly NextMonth(DateOnly monthKey) => AddMonths(monthKey, 1);
 
     private static DateOnly AddMonths(DateOnly monthKey, int n) =>
         LondonCalendar.MonthKey(new DateOnly(monthKey.Year, monthKey.Month, 1).AddMonths(n));

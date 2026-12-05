@@ -9,7 +9,7 @@ public sealed record ServiceStatus(StatusLevel Level, string Text);
 
 /// <summary>The outcome of one update run, kept in the store so the tray shows it after a restart.</summary>
 /// <param name="Problem">Why the run failed (red), or why the classic tables could not be written.</param>
-/// <summary>Attempt: the how-manyth run for the same session (1 = the first).</summary>
+/// <param name="Attempt">The how-manyth run for the same session (1 = the first).</param>
 public sealed record RunRecord(DateTimeOffset Finished, int Updated, int Added, int Failed, int Held, int Deferred,
     bool ClassicPending, string? Problem, int Attempt = 1);
 
