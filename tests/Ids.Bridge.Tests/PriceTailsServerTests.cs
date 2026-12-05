@@ -18,7 +18,9 @@ public sealed class PriceTailsServerTests : IAsyncDisposable
         {
             _asked.Enqueue(symbol);
             return Task.FromResult(_quote(symbol));
-        }, IPAddress.Loopback, 0, culture: Fixtures.EnGb, readTimeout: TimeSpan.FromMilliseconds(500));
+        // 3 s, not the 500 ms a quiet run needs: cold test hosts starting together on a busy PC can hold
+        // a client's next packet back for longer, and the server then answers 400
+        }, IPAddress.Loopback, 0, culture: Fixtures.EnGb, readTimeout: TimeSpan.FromSeconds(3));
     }
 
     public async ValueTask DisposeAsync() => await _server.StopAsync();
@@ -109,7 +111,7 @@ public sealed class PriceTailsServerTests : IAsyncDisposable
         Assert.Contains("Last = 11050.00<br>", await Send(Post("symbol%3D%2EFTSE")));
 
         var buffer = new byte[64];
-        var read = await silent.GetStream().ReadAsync(buffer).AsTask().WaitAsync(TimeSpan.FromSeconds(5));
+        var read = await silent.GetStream().ReadAsync(buffer).AsTask().WaitAsync(TimeSpan.FromSeconds(15));
         Assert.Equal(0, read);
     }
 
