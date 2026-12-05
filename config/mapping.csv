@@ -1,0 +1,362 @@
+# Yahoo symbol -> IDS key ("link") or a new IDS instrument ("new"). Spec 7.3.
+# Drafted by `IdsTool build-mapping` on 2026-12-04 from the client's original data and Yahoo Sep-Oct 2003 prices.
+# REVIEW every link before the first backfill; notes marked REVIEW need a human decision.
+symbol,ids_key,decision,ratio,note
+^FTSE,"MS,0002",link,1.0000,FTSE 100 Index = FTSE 100 Index (TO); reuters; 13 days
+^FTMC,"MS,0441",link,1.0000,FTSE 250 Index = FTSE 250 Index; seed; 14 days
+III.L,,new,,"3i; overlap inconsistent: IT,0389 3i Group PLC ratio 1 over 0 days"
+ABDN.L,,new,,"Aberdeen Group; Yahoo: HTTP 400 Bad Request: Data doesn't exist for startDate = 1062374400, endDate = 1065225600; candidates LO,1263 Aberdeen Asset Management PLC"
+ADM.L,,new,,Admiral Group; no IDS match
+AAF.L,,new,,Airtel Africa; no IDS match
+ALW.L,,new,,Alliance Witan; no IDS match
+AAL.L,"LO,2260",link,1.0730,Anglo American plc = Anglo American PLC (TO); reuters; 14 days
+ANTO.L,"LO,1332",link,0.1994,Antofagasta plc = Antofagasta Holdings Plc; reuters; 14 days; REVIEW: ratio 0.1994 (split or units?)
+ABF.L,"LO,0357",link,1,Associated British Foods = Associated British Foods Plc; reuters; 14 days
+AZN.L,"LO,1276",link,1,AstraZeneca = AstraZeneca Group PLC (TO); reuters; 14 days
+AUTO.L,,new,,Autotrader Group; no IDS match
+AV.L,"LO,0197",link,0.9882,Aviva = Aviva PLC (TO); reuters; 14 days
+BAB.L,"LO,1176",link,0.8800,Babcock International = Babcock Int'l Group PLC; reuters; 12 days
+BA.L,"LO,0364",link,1,BAE Systems = BAE Systems PLC (TO); reuters; 14 days
+BBY.L,"LO,0021",link,0.8704,Balfour Beatty = Balfour Beatty PLC; reuters; 14 days
+BARC.L,"LO,0001",link,0.9237,Barclays = Barclays Bank PLC (TO); reuters; 14 days
+BTRW.L,,new,,Barratt Redrow; no IDS match
+BP.L,"LO,0121",link,1.0000,BP = BP Amoco PLC (To); reuters; 14 days
+BATS.L,"LO,0020",link,1,British American Tobacco = British American Tobacco PLC (TO); reuters; 14 days
+BLND.L,"LO,0389",link,0.8287,British Land = British Land Co Plc; reuters; 14 days
+BT-A.L,"LO,0600",link,1.0002,BT Group = BT Group PLC (TO); reuters; 14 days
+BNZL.L,"LO,0512",link,1.0137,Bunzl = Bunzl; reuters; 14 days
+BRBY.L,,new,,Burberry Group; no IDS match
+CNA.L,"LO,1638",link,0.9892,Centrica = Centrica PLC (TO); reuters; 14 days
+CCEP.L,,new,,Coca-Cola Europacific Partners; no IDS match
+CCH.L,,new,,"Coca-Cola HBC; Yahoo: HTTP 400 Bad Request: Data doesn't exist for startDate = 1062374400, endDate = 1065225600; candidates LO,1644 Celltech Group PLC"
+CPG.L,,new,,Compass Group; no IDS match
+CCC.L,"LO,2212",link,1.5142,Computacenter = Computacenter PLC; reuters; 13 days
+CTEC.L,,new,,Convatec; no IDS match
+CRDA.L,"LO,0034",link,1.0992,Croda International = Croda International Plc; reuters; 14 days
+DCC.L,"LO,1428",link,1.2611,DCC Energy = DCC PLC; reuters; 9 days
+DGE.L,"LO,0216",link,1,Diageo = Diageo PLC (TO); reuters; 14 days
+DPLM.L,"LO,0331",link,0.1998,Diploma = Diploma PLC; reuters; 7 days; REVIEW: ratio 0.1998 (split or units?)
+EZJ.L,,new,,EasyJet; no IDS match
+EDV.L,,new,,Endeavour Mining; no IDS match
+EXPN.L,,new,,Experian; no IDS match
+FCIT.L,,new,,F & C Investment Trust; no IDS match
+FRES.L,,new,,Fresnillo plc; no IDS match
+GAW.L,"LO,1559",link,0.9981,Games Workshop = Games Workshop Grp; reuters; 12 days
+GLEN.L,,new,,Glencore; no IDS match
+GSK.L,"LO,0166",link,1.0074,GSK plc = Glaxo SmithKline PLC (TO); reuters; 14 days
+HLN.L,,new,,Haleon; no IDS match
+HLMA.L,"LO,1107",link,0.9998,Halma plc = Halma Plc; reuters; 13 days
+HSX.L,"LO,2108",link,1.4356,Hiscox = Hiscox PLC; reuters; 12 days
+HWDN.L,,new,,Howdens Joinery; no IDS match
+HSBA.L,"LO,1260",link,0.8714,HSBC = HSBC Hldgs PLC (TO); reuters; 14 days
+ICG.L,,new,,ICG; no IDS match
+IGG.L,,new,,"IG Group; Yahoo: HTTP 400 Bad Request: Data doesn't exist for startDate = 1062374400, endDate = 1065225600; candidates LO,2462 IG Group PLC"
+IHG.L,,new,,IHG Hotels & Resorts; no IDS match
+IMI.L,"LO,0215",link,1.1429,IMI = IMI PLC; reuters; 14 days
+IMB.L,"LO,1573",link,0.8669,Imperial Brands = Imperial Tobacco Group PLC (TO); reuters; 14 days
+INF.L,"LO,2155",link,0.9222,Informa = Informa Group PLC; reuters; 13 days
+IAG.L,,new,,International Airlines Group; no IDS match
+ITRK.L,,new,,Intertek; no IDS match
+INVP.L,,new,,Investec; no IDS match
+ITH.L,,new,,Ithaca Energy; no IDS match
+JD.L,,new,,JD Sports; no IDS match
+BGEO.L,,new,,Lion Finance Group; no IDS match
+KGF.L,"LO,0454",link,1.00,Kingfisher plc = Kingfisher Plc (To); reuters; 14 days
+LAND.L,"LO,0128",link,0.9479,Land Securities = Land Securities Plc (To); reuters; 14 days
+LGEN.L,"LO,0191",link,1,Legal & General = Legal & General Group PLC (TO); reuters; 14 days
+LLOY.L,"LO,0209",link,0.6508,Lloyds Banking Group = Lloyds TSB Group PLC (TO); reuters; 14 days
+LMP.L,,new,,LondonMetric Property; no IDS match
+LSEG.L,,new,,London Stock Exchange Group; no IDS match
+MNG.L,,new,,M&G; no IDS match
+MKS.L,"LO,0154",link,0.9496,Marks & Spencer = Marks & Spencer Group PLC (TO); reuters; 14 days
+MRO.L,,new,,Melrose Industries; no IDS match
+MTLN.L,,new,,Metlen Energy & Metals; no IDS match
+NG.L,"LO,1461",link,1.0955,National Grid plc = National Grid Transco PLC; reuters; 14 days
+NWG.L,"LO,0265",link,3.0795,NatWest Group = Royal Bank of Scotland Group PLC (TO); reuters; 14 days; REVIEW: ratio 3.0795 (split or units?)
+NXT.L,"LO,0272",link,1,Next plc = Next Plc; reuters; 14 days
+PSON.L,"LO,0452",link,1.0000,Pearson plc = Pearson Plc; reuters; 14 days
+PSH.L,,new,,Pershing Square Holdings; no IDS match
+PCT.L,,new,,Polar Capital Technology Trust; no IDS match
+PRU.L,"LO,0388",link,0.7963,Prudential plc = Prudential Corporation Plc (To); reuters; 14 days
+RKT.L,"LO,0077",link,1.0181,Reckitt = Reckitt Benckiser PLC; reuters; 14 days
+REL.L,,new,,RELX; no IDS match
+RTO.L,"LO,0251",link,1,Rentokil Initial = Rentokil Initial PLC (TO); reuters; 14 days
+RIO.L,"LO,0127",link,0.8261,Rio Tinto = Rio Tinto PLC (To); reuters; 14 days
+RR.L,"LO,0748",link,0.3432,Rolls-Royce Holdings = Rolls Royce Plc (To); reuters; 14 days; REVIEW: ratio 0.3432 (split or units?)
+SGE.L,"LO,1235",link,1.0519,Sage Group = Sage Group Plc; reuters; 14 days
+SBRY.L,"LO,0181",link,1.1430,Sainsbury's = Sainsbury (J) Plc (To); reuters; 14 days
+SMT.L,,new,,Scottish Mortgage Investment Trust; no IDS match
+SGRO.L,,new,,Segro; no IDS match
+SVT.L,"LO,1069",link,1.5000,Severn Trent = Severn Trent Plc; reuters; 14 days
+SHEL.L,,new,,"Shell plc; never linked to LO,0124 Shell Transport & Trading PLC (TO) (predecessor, different share basis; spec 7.3)"
+SMIN.L,"LO,0230",link,1.5000,Smiths Group = Smiths Industries Plc; reuters; 14 days
+SN.L,"LO,0301",link,1,Smith & Nephew = Smith & Nephew Plc; reuters; 14 days
+SPX.L,"LO,0548",link,1.0764,Spirax Group = Spirax-Sarco Engineering Plc; reuters; 14 days
+SSE.L,"LO,1200",link,1,SSE plc = Scottish and Southern Energy PLC; reuters; 14 days
+STAN.L,"LO,0276",link,0.8026,Standard Chartered = Standard Chartered Bank PLC (TO); reuters; 14 days
+SDLF.L,,new,,Standard Life; no IDS match
+STJ.L,"LO,1583",link,0.9980,St. James's Place = St James Place Capital PLC; reuters; 10 days
+TSCO.L,"LO,0210",link,1.2667,Tesco = Tesco Stores Holdings Plc (To); reuters; 14 days
+BBOX.L,,new,,Tritax Big Box REIT; no IDS match
+ULVR.L,"LO,0094",link,2.3766,Unilever = Unilever Plc (To); reuters; 14 days; REVIEW: ratio 2.3766 (split or units?)
+UU.L,"LO,1067",link,0.9983,United Utilities = United Utilities PLC; reuters; 14 days
+VOD.L,"LO,1041",link,1.2847,Vodafone Group = Vodafone Group PLC (TO); reuters; 14 days
+WEIR.L,"LO,0153",link,1.0000,Weir = Weir Group Plc; reuters; 14 days
+WTB.L,"LO,0084",link,1.3195,Whitbread = Whitbread PLC (TO); reuters; 14 days
+WPP.L,"LO,0753",link,1,WPP = WPP Group PLC; reuters; 14 days
+3IN.L,,new,,3i Infrastructure; no IDS match
+FOUR.L,"LO,0900",link,1.0023,4imprint = 4imprint Group PLC; reuters; 11 days
+AAS.L,,new,,Aberdeen Asia Focus; no IDS match
+ASL.L,,new,,Aberforth Smaller Companies Trust; no IDS match
+AEP.L,"LO,1930",link,0.1002,AEP Plantations = Anglo-Eastern Plantations PLC; reuters; 7 days; REVIEW: ratio 0.1002 (split or units?)
+ALFA.L,,new,,Alfa Financial Software; no IDS match
+ATT.L,,new,,Allianz Technology Trust; no IDS match
+AMRQ.L,,new,,Amaroq; no IDS match
+AO.L,,new,,AO World; no IDS match
+APN.L,,new,,Applied Nutrition; no IDS match
+ASHM.L,,new,,Ashmore Group; no IDS match
+AIE.L,,new,,"Ashoka India Equity Investment Trust; Yahoo: HTTP 400 Bad Request: Data doesn't exist for startDate = 1062374400, endDate = 1065225600; candidates LO,0575 Anite Group"
+ASC.L,,new,,ASOS; no IDS match
+ATYM.L,,new,,Atalaya Mining; no IDS match
+ATG.L,,new,,Auction Technology Group; no IDS match
+AGT.L,,new,,AVI Global Trust; no IDS match
+AVON.L,"LO,0229",link,0.9983,Avon Technologies = Avon Rubber Plc; reuters; 8 days
+BME.L,,new,,B&M; no IDS match
+BGFD.L,,new,,Baillie Gifford Japan Trust; no IDS match
+USA.L,,new,,Baillie Gifford US Growth Trust; no IDS match
+BCG.L,,new,,Baltic Classifieds; no IDS match
+BNKR.L,,new,,Bankers Investment Trust; no IDS match
+BAG.L,"LO,1947",link,0.1668,A.G. Barr = Barr (AG) PLC; reuters; 10 days; REVIEW: ratio 0.1668 (split or units?)
+AJB.L,,new,,AJ Bell; no IDS match
+BWY.L,"LO,0492",link,1.0004,Bellway = Bellway PLC; reuters; 14 days
+BKG.L,"LO,0973",link,1.0355,Berkeley Group Holdings = Berkeley Group Plc; reuters; 14 days
+BHMG.L,,new,,BH Macro; no IDS match
+BYG.L,,new,,"Big Yellow Group; overlap inconsistent: LO,2444 Big Yellow Group PLC ratio 1.0018 over 4 days; REVIEW: likely the same company - compare with `IdsTool overlap <IDS folder> BYG.L <key>` and link by hand if only Yahoo's 2003 bars are bad"
+BPCR.L,,new,,Biopharma Credit; no IDS match
+BRGE.L,,new,,BlackRock Greater Europe Investment Trust; no IDS match
+BRSC.L,,new,,BlackRock Smaller Companies Trust; no IDS match
+BRWM.L,,new,,BlackRock World Mining Trust; no IDS match
+BMY.L,"LO,2219",link,0.9688,Bloomsbury Publishing = Bloomsbury Publishing PLC; reuters; 13 days
+BOY.L,"LO,0606",link,1.5969,Bodycote = Bodycote International; reuters; 14 days
+BREE.L,,new,,Breedon Group; no IDS match
+BPT.L,,new,,"Bridgepoint Group; Yahoo: HTTP 400 Bad Request: Data doesn't exist for startDate = 1062374400, endDate = 1065225600; candidates LO,0554 BPT PLC *"
+BUT.L,,new,,Brunner Investment Trust; no IDS match
+BYIT.L,,new,,Bytes Technology Group; no IDS match
+CLDN.L,,new,,"reviewed: Yahoo's CLDN.L history before the July 2025 10:1 split is 100x too small (0.94 for 942.5p in 2003; a x49 monthly jump in 2025), so linking would carry that break into the chart; draft was: link LO,1667 0.0010"
+CGT.L,,new,,Capital Gearing Trust; no IDS match
+CWR.L,,new,,Ceres Power; no IDS match
+CHG.L,"LO,1173",link,0.1751,Chemring Group = Chemring Group Plc; reuters; 13 days; REVIEW: ratio 0.1751 (split or units?)
+CSN.L,,new,,Chesnara; no IDS match
+CTY.L,"IT,0109",link,1.0006,City of London Investment Trust = City Of London Pfd Plc; reuters; 13 days; reviewed: IDS title says 'Pfd' but its prices match the ordinary shares
+CKN.L,"LO,1438",link,0.9992,Clarkson = Clarkson (Horace) Plc; reuters; 13 days
+CBG.L,,new,,"Close Brothers Group; overlap inconsistent: LO,1578 Close Bros Group PLC ratio 0.7252 over 13 days; REVIEW: likely the same company - compare with `IdsTool overlap <IDS folder> CBG.L <key>` and link by hand if only Yahoo's 2003 bars are bad"
+CMCX.L,,new,,CMC Markets; no IDS match
+COA.L,,new,,Coats Group; no IDS match
+CORD.L,,new,,Cordiant Digital Infrastructure; no IDS match
+COST.L,"LO,0277",link,8.2371,Costain Group = Costain Group Plc; reuters; 13 days; REVIEW: ratio 8.2371 (split or units?)
+CWK.L,"LO,1237",link,1,Cranswick = Cranswick Plc; reuters; 7 days
+CURY.L,,new,,Currys; no IDS match
+CVSG.L,,new,,CVS Group; no IDS match
+DLN.L,"LO,1690",link,0.9994,Derwent London = Derwent Valley Hldgs Plc; reuters; 10 days
+DSCV.L,,new,,discoverIE; no IDS match
+DOM.L,"LO,2416",link,0.1042,Domino's Pizza = Domino's Pizza UK & Irl PLC; reuters; 10 days; REVIEW: ratio 0.1042 (split or units?)
+DRX.L,,new,,Drax Group; no IDS match
+DOCS.L,,new,,Dr. Martens; no IDS match
+DNLM.L,,new,,Dunelm Group; no IDS match
+EDIN.L,,new,,Edinburgh Investment Trust; no IDS match
+EWI.L,,new,,Edinburgh Worldwide Investment Trust; no IDS match
+ELM.L,"LO,0441",link,0.9055,Elementis = Elementis PLC; reuters; 9 days
+ENOG.L,,new,,Energean; no IDS match
+ENQ.L,,new,,EnQuest; no IDS match
+ENT.L,,new,,Entain; no IDS match
+ESCT.L,,new,,European Smaller Companies Trust; no IDS match
+EWG.L,,new,,Eurowag; no IDS match
+FCSS.L,,new,,Fidelity China Special Situations; no IDS match
+FEML.L,,new,,Fidelity Emerging Markets; no IDS match
+FEV.L,,new,,Fidelity European Trust; no IDS match
+FSV.L,,new,,Fidelity Special Values; no IDS match
+FGT.L,,new,,Finsbury Growth & Income Trust; no IDS match
+FGP.L,"LO,1337",link,0.8153,FirstGroup = FirstGroup PLC; reuters; 14 days
+FGEN.L,,new,,Foresight Environmental Infrastructure; no IDS match
+FSG.L,,new,,"Foresight Group; Yahoo: HTTP 400 Bad Request: Data doesn't exist for startDate = 1062374400, endDate = 1065225600; candidates LO,2461 Focus Solutions Group PLC"
+FRAS.L,,new,,Frasers Group; no IDS match
+FCH.L,,new,,Funding Circle; no IDS match
+GFRD.L,"LO,0414",link,0.6940,Galliford Try = Galliford Try PLC; reuters; 14 days
+GAMA.L,,new,,Gamma Communications; no IDS match
+GCP.L,,new,,GCP Infrastructure Investments; no IDS match
+GEN.L,,new,,Genuit Group; no IDS match
+GNS.L,,new,,Genus; no IDS match
+DATA.L,,new,,GlobalData; no IDS match
+GSCT.L,,new,,Global Smaller Companies Trust; no IDS match
+GDWN.L,,new,,Goodwin; no IDS match
+GFTU.L,,new,,Grafton Group; no IDS match
+GRI.L,"LO,1710",link,0.1030,Grainger = Grainger Trust Plc; reuters; 10 days; REVIEW: ratio 0.103 (split or units?)
+GPE.L,,new,,"Great Portland Estates; overlap inconsistent: LO,0525 Great Portland Estates ratio 1.0928 over 14 days; REVIEW: likely the same company - compare with `IdsTool overlap <IDS folder> GPE.L <key>` and link by hand if only Yahoo's 2003 bars are bad"
+UKW.L,,new,,Greencoat UK Wind; no IDS match
+GNC.L,,new,,Greencore; no IDS match
+GRG.L,"LO,1713",link,0.1001,Greggs = Greggs Plc; reuters; 12 days; REVIEW: ratio 0.1001 (split or units?)
+HFD.L,,new,,Halfords; no IDS match
+HMSO.L,"LO,0412",link,3.0986,Hammerson = Hammerson Plc; reuters; 14 days; REVIEW: ratio 3.0986 (split or units?)
+HANA.L,,new,,Hansa Investment Company; no IDS match
+HBR.L,,new,,"Harbour Energy; Yahoo: HTTP 400 Bad Request: Data doesn't exist for startDate = 1062374400, endDate = 1065225600; candidates LO,1236 Holidaybreak PLC"
+HVPE.L,,new,,HarbourVest Global Private Equity; no IDS match
+HAS.L,"LO,1056",link,1,Hays = Hays Plc; reuters; 14 days
+HTWS.L,,new,,Helios Towers; no IDS match
+HFEL.L,,new,,Henderson Far East Income; no IDS match
+HSL.L,,new,,Henderson Smaller Companies Investment Trust; no IDS match
+HRI.L,"IT,0475",link,1.0004,Herald Investment Trust = Herald Investment Tst PLC; reuters; 13 days
+HGT.L,,new,,Hg Capital Trust; no IDS match
+HICL.L,,new,,HICL Infrastructure Company; no IDS match
+HIK.L,,new,,Hikma Pharmaceuticals; no IDS match
+HILS.L,"LO,1003",link,1.0002,Hill & Smith = Hill & Smith Plc; reuters; 10 days
+HFG.L,,new,,Hilton Food Group; no IDS match
+HOC.L,,new,,Hochschild Mining; no IDS match
+BOWL.L,,new,,Hollywood Bowl Group; no IDS match
+HTG.L,"LO,0477",link,0.9352,Hunting = Hunting Plc; reuters; 12 days
+ICGT.L,,new,,ICG Enterprise Trust; no IDS match
+INCH.L,,new,,"Inchcape; overlap inconsistent: LO,0102 Inchcape Plc ratio 0.0976 over 14 days; REVIEW: likely the same company - compare with `IdsTool overlap <IDS folder> INCH.L <key>` and link by hand if only Yahoo's 2003 bars are bad"
+IHP.L,,new,,IntegraFin Holdings; no IDS match
+INPP.L,,new,,International Public Partnerships; no IDS match
+IWG.L,,new,,International Workplace Group; no IDS match
+IAD.L,,new,,Invesco Asia Dragon Trust; no IDS match
+IGET.L,,new,,Invesco Global Equity Income Trust; no IDS match
+IPO.L,,new,,IP Group; no IDS match
+ITV.L,,new,,ITV; no IDS match
+JMAT.L,"LO,0056",link,1.4790,Johnson Matthey = Johnson Matthey Plc; reuters; 14 days
+JSG.L,"LO,0499",link,0.9939,Johnson Service Group = Johnson Service Group PLC; reuters; 8 days
+JAM.L,,new,,JPMorgan American Investment Trust; no IDS match
+JCH.L,,new,,JPMorgan Claverhouse Investment Trust; no IDS match
+JEMI.L,,new,,JPMorgan Emerging Markets Dividend Income; no IDS match
+JMGI.L,,new,,JPMorgan Emerging Markets Growth & Income; no IDS match
+JEDT.L,,new,,JPMorgan European Discovery; no IDS match
+JEGI.L,,new,,JPMorgan European Growth & Income; no IDS match
+JGGI.L,,new,,JPMorgan Global Growth & Income; no IDS match
+JFJ.L,,new,,JPMorgan Japanese Investment Trust; no IDS match
+JUP.L,,new,,Jupiter Fund Management; no IDS match
+KNOS.L,,new,,Kainos; no IDS match
+KLR.L,"LO,1730",link,0.9998,Keller Group = Keller Group Plc; reuters; 9 days
+KIE.L,,new,,Kier Group; no IDS match
+LRE.L,,new,,Lancashire Holdings; no IDS match
+LWDB.L,,new,,Law Debenture; no IDS match
+EMG.L,"LO,1436",link,0.1904,Man Group = Man Group PLC; reuters; 14 days; REVIEW: ratio 0.1904 (split or units?)
+MEGP.L,,new,,ME Group International; no IDS match
+MRC.L,,new,,Mercantile Investment Trust; no IDS match
+MRCH.L,"IT,0039",link,1.0006,Merchants Trust = Merchants Trust PLC; reuters; 13 days
+MNO.L,,new,,Meridian Mining; no IDS match
+MTRO.L,,new,,Metro Bank; no IDS match
+PAGE.L,,new,,Michael Page; no IDS match
+MAB.L,,new,,Mitchells & Butlers; no IDS match
+MTO.L,"LO,1446",link,0.5154,Mitie = Mitie Group; reuters; 13 days
+GROW.L,,new,,Molten Ventures; no IDS match
+MNDI.L,,new,,Mondi; no IDS match
+MNKS.L,,new,,Monks Investment Trust; no IDS match
+MONY.L,,new,,MONY Group; no IDS match
+MOON.L,,new,,Moonpig; no IDS match
+MGAM.L,"LO,0436",link,0.9652,Morgan Advanced Materials = Morgan Crucible Co Plc; reuters; 13 days
+MGNS.L,"LO,1743",link,1.0000,Morgan Sindall Group = Morgan Sindall Plc; reuters; 11 days
+MUT.L,,new,,Murray Income Trust; no IDS match
+MYI.L,,new,,Murray International Trust; no IDS match
+NCC.L,,new,,NCC Group; no IDS match
+NBPE.L,,new,,Neuberger Private Equity Partners; no IDS match
+N91.L,,new,,Ninety One; no IDS match
+NAIT.L,,new,,North American Income Trust; no IDS match
+NAS.L,,new,,North Atlantic Smaller Companies Investment Trust; no IDS match
+OCI.L,,new,,Oakley Capital Investments; no IDS match
+OCDO.L,,new,,Ocado Group; no IDS match
+OSB.L,,new,,OSB Group; no IDS match
+OXB.L,"LO,2287",link,44.6107,Oxford Biomedica = Oxford Biomedica PLC; reuters; 13 days; REVIEW: ratio 44.6107 (split or units?)
+OXIG.L,"LO,0534",link,1,Oxford Instruments = Oxford Instruments; reuters; 13 days
+ONT.L,,new,,Oxford Nanopore Technologies; no IDS match
+PHI.L,,new,,Pacific Horizon Investment Trust; no IDS match
+PAF.L,,new,,Pan African Resources; no IDS match
+PINT.L,,new,,Pantheon Infrastructure; no IDS match
+PIN.L,,new,,Pantheon International; no IDS match
+PAG.L,"LO,1317",link,0.8488,Paragon Banking Group = Paragon Group of Companies PLC; reuters; 12 days
+PEY.L,,new,,Partners Group Private Equity; no IDS match
+PPET.L,,new,,Patria Private Equity Trust; no IDS match
+PNN.L,"LO,1070",link,0.5889,Pennon Group = Pennon Group PLC; reuters; 14 days
+PSN.L,"LO,1135",link,1,Persimmon = Persimmon Plc; reuters; 14 days
+PNL.L,,new,,Personal Assets Trust; no IDS match
+PETS.L,,new,,Pets at Home; no IDS match
+PTEC.L,,new,,Playtech; no IDS match
+PLUS.L,,new,,Plus500; no IDS match
+PCGH.L,,new,,Polar Capital Global Healthcare Trust; no IDS match
+POLN.L,,new,,Pollen Street Group; no IDS match
+PPH.L,,new,,PPHE Hotel Group; no IDS match
+PFD.L,,new,,Premier Foods; no IDS match
+PHP.L,,new,,Primary Health Properties; no IDS match
+PRN.L,,new,,Princes Group; no IDS match
+QQ.L,,new,,Qinetiq; no IDS match
+QLT.L,,new,,Quilter; no IDS match
+RNK.L,"LO,0137",link,1.5504,Rank Group = Rank Group PLC; reuters; 14 days
+RPI.L,,new,,Raspberry Pi Holdings; no IDS match
+RAT.L,"LO,1758",link,0.9970,Rathbones = Rathbone Brothers Plc; reuters; 9 days
+RSW.L,"LO,0592",link,0.9977,Renishaw = Renishaw Plc; reuters; 14 days
+RHIM.L,,new,,RHI Magnesita; no IDS match
+RMV.L,,new,,Rightmove; no IDS match
+RCP.L,,new,,RIT Capital Partners; no IDS match
+ROSE.L,,new,,Rosebank Industries; no IDS match
+ROR.L,"LO,0620",link,0.0998,Rotork = Rotork Plc; reuters; 13 days; REVIEW: ratio 0.0998 (split or units?)
+RS1.L,,new,,RS Group; no IDS match
+RTW.L,,new,,RTW Biotech Opportunities; no IDS match
+RICA.L,,new,,Ruffer Investment Company; no IDS match
+SAFE.L,,new,,"Safestore; Yahoo: HTTP 400 Bad Request: Data doesn't exist for startDate = 1062374400, endDate = 1065225600; candidates LO,2145 Safestore PLC"
+SAGA.L,,new,,Saga; no IDS match
+SVS.L,"LO,1439",link,0.4986,Savills = Savills Plc; reuters; 12 days; REVIEW: ratio 0.4986 (split or units?)
+MNTN.L,,new,,Schiehallion Fund; no IDS match
+ATR.L,,new,,Schroder Asian Total Return Investment Company; no IDS match
+SDP.L,,new,,Schroder AsiaPacific Fund; no IDS match
+SOI.L,,new,,Schroder Oriental Income Fund; no IDS match
+SAIN.L,,new,,Scottish American Investment Company; no IDS match
+SEIT.L,,new,,SDCL Efficiency Income Trust; no IDS match
+SEQI.L,,new,,Sequoia Economic Infrastructure Income Fund; no IDS match
+SSIT.L,,new,,Seraphim Space Investment Trust; no IDS match
+SRP.L,"LO,1773",link,0.8101,Serco = Serco Group Plc; reuters; 14 days
+SHC.L,,new,,"Shaftesbury Capital; Yahoo: HTTP 400 Bad Request: Data doesn't exist for startDate = 1062374400, endDate = 1065225600; candidates LO,2279 Sherwood International PLC"
+SHAW.L,,new,,Shawbrook Bank; no IDS match
+SRE.L,,new,,Sirius Real Estate; no IDS match
+SCT.L,,new,,Softcat; no IDS match
+SSPG.L,,new,,SSP Group; no IDS match
+SUPR.L,,new,,Supermarket Income REIT; no IDS match
+SYNC.L,,new,,Syncona; no IDS match
+THRL.L,,new,,Target Healthcare REIT; no IDS match
+TATE.L,"LO,0086",link,1.1667,Tate & Lyle = Tate & Lyle Plc; reuters; 14 days
+TW.L,,new,,"Taylor Wimpey; overlap inconsistent: LO,1072 Thames Water Plc (To) * ratio 1 over 0 days"
+TBCG.L,,new,,TBC Bank; no IDS match
+TEP.L,"LO,2463",link,0.9955,Telecom Plus = Telecom Plus PLC; reuters; 13 days
+TMPL.L,,new,,Temple Bar Investment Trust; no IDS match
+TEM.L,,new,,Templeton Emerging Markets Investment Trust; no IDS match
+TRIG.L,,new,,The Renewables Infrastructure Group; no IDS match
+THG.L,,new,,THG; no IDS match
+TCAP.L,,new,,TP ICAP; no IDS match
+TRN.L,,new,,Trainline; no IDS match
+TPK.L,"LO,1788",link,0.7463,Travis Perkins = Travis Perkins Plc; reuters; 13 days
+TRY.L,,new,,TR Property Investment Trust; no IDS match
+TRST.L,,new,,Trustpilot; no IDS match
+TFIF.L,,new,,Twentyfour Income Fund; no IDS match
+UTG.L,"LO,2476",link,0.9970,Unite Group = Unite Group; reuters; 11 days
+UEM.L,,new,,Utilico Emerging Markets; no IDS match
+VSVS.L,,new,,Vesuvius; no IDS match
+VCT.L,"LO,1793",link,0.9984,Victrex = Victrex Plc; reuters; 11 days
+VEIL.L,,new,,Vietnam Enterprise Investments; no IDS match
+VOF.L,,new,,VinaCapital Vietnam Opportunity Fund; no IDS match
+VTY.L,,new,,Vistry Group; no IDS match
+VLX.L,"LO,0236",link,1.0036,Volex = Volex Group; reuters; 12 days
+FAN.L,,new,,Volution Group; no IDS match
+WOSG.L,,new,,Watches of Switzerland; no IDS match
+JDW.L,"LO,1336",link,0.9996,Wetherspoons = Wetherspoon (JD) PLC; reuters; 14 days
+SMWH.L,,new,,"WHSmith; Yahoo: HTTP 400 Bad Request: Data doesn't exist for startDate = 1062374400, endDate = 1065225600; candidates LO,0395 Smith (Wh) & Son Plc 'A'"
+WIX.L,,new,,Wickes; no IDS match
+WIZZ.L,,new,,Wizz Air; no IDS match
+WKP.L,,new,,"Workspace Group; overlap inconsistent: LO,1734 Workspace Group PLC ratio 0.7222 over 2 days; REVIEW: likely the same company - compare with `IdsTool overlap <IDS folder> WKP.L <key>` and link by hand if only Yahoo's 2003 bars are bad"
+WWH.L,,new,,Worldwide Healthcare Trust; no IDS match
+XPP.L,,new,,XP Power; no IDS match
+XPS.L,,new,,XPS Pensions; no IDS match
+YNGA.L,,new,,Young's; no IDS match
+ZIG.L,,new,,Zigup; no IDS match
+ISF.L,,new,,iShares Core FTSE 100 UCITS ETF; no IDS match
+VMID.L,,new,,Vanguard FTSE 250 UCITS ETF; no IDS match
+CSPX.L,,new,,iShares Core S&P 500 UCITS ETF (USD); no IDS match
+VWRL.L,,new,,Vanguard FTSE All-World UCITS ETF; no IDS match
+IGLT.L,,new,,iShares Core UK Gilts UCITS ETF; no IDS match
+SGLN.L,,new,,iShares Physical Gold ETC; no IDS match

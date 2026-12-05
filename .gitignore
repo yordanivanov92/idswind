@@ -1,0 +1,10 @@
+bin/
+obj/
+out/
+.local/
+.superpowers/
+__pycache__/
+*.user
+.vs/
+TestResults/
+win11-setup/IdsPriceService/
