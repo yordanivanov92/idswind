@@ -290,7 +290,7 @@ internal sealed class TrayApp : ApplicationContext
             {
                 using var key = Registry.CurrentUser.OpenSubKey(PriceTailsSettings.KeyPath, writable: false);
                 var problems = PriceTailsSettings.Check(key is null ? null : new WindowsRegistryKey(key), _settings.Port);
-                if (problems.Count > 0) throw new InvalidOperationException(string.Join("; ", problems) + " (run install-price-service.bat again)");
+                if (problems.Count > 0) throw new InvalidOperationException(string.Join("; ", problems) + " (run IDS Setup.exe again and click Repair)");
                 return Task.FromResult($"IDS Charting asks 127.0.0.1:{_settings.Port}");
             }),
             new("IDS price server", _ =>
@@ -298,7 +298,7 @@ internal sealed class TrayApp : ApplicationContext
                 using var key = Registry.ClassesRoot.OpenSubKey($@"CLSID\{PriceServerClsid}\LocalServer32");
                 return key?.GetValue(null) is string path
                     ? Task.FromResult(path)
-                    : throw new InvalidOperationException("ReutersPriceServer.exe is not registered (run install-price-service.bat again)");
+                    : throw new InvalidOperationException("ReutersPriceServer.exe is not registered (run IDS Setup.exe again and click Repair)");
             }),
             new("Live prices in IDS Charting", _ => PriceServerSwitch.IsOn() switch
             {
