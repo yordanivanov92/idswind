@@ -31,6 +31,14 @@ public sealed class BackupOnFirstWrite(IClassicDatabase inner, Func<string> back
         inner.UpdatePrices(history, data);
     }
 
+    public IReadOnlyList<ClassicAnalysisRow> AnalysesFor(string market) => inner.AnalysesFor(market);
+
+    public void UpdateAnalysis(ClassicAnalysisRow analysis, byte[] stream)
+    {
+        EnsureBackup();
+        inner.UpdateAnalysis(analysis, stream);
+    }
+
     public void InsertInstrument(ClassicHistoryRow history, ClassicDataRow data, ClassicCategoryRow category,
         string itemListTitle, ClassicSymbolRow symbol)
     {

@@ -90,6 +90,22 @@ public sealed class BdeClassicDatabase : IClassicDatabase
         _snapshot.ApplyUpdate(history, data);
     }
 
+    public IReadOnlyList<ClassicAnalysisRow> AnalysesFor(string market) => _snapshot.AnalysesFor(market);
+
+    /// <summary>Only the stream changes: Modified, title and description stay, so the client's analysis list looks
+    /// as before.</summary>
+    public void UpdateAnalysis(ClassicAnalysisRow analysis, byte[] stream)
+    {
+        using (var t = Open(ClassicPaths.Private(Root, "Analysis.DB")))
+        {
+            if (!t.SeekForUpdate(("Window No.", analysis.WindowNo), ("Folder Key", analysis.FolderKey)))
+                throw new InvalidOperationException($"saved analysis {analysis.WindowNo} not in {t.Path}");
+            t.PutBlob("Analysis Stream", stream, existing: true);
+            t.Modify();
+        }
+        _snapshot.ApplyAnalysis(analysis, stream);
+    }
+
     public void InsertInstrument(ClassicHistoryRow history, ClassicDataRow data, ClassicCategoryRow category,
         string itemListTitle, ClassicSymbolRow symbol)
     {

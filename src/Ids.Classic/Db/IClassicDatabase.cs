@@ -19,6 +19,12 @@ public interface IClassicDatabase : IDisposable
     /// <summary>Rewrites an existing instrument's History row and price blocks.</summary>
     void UpdatePrices(ClassicHistoryRow history, ClassicDataRow data);
 
+    /// <summary>The saved analyses of one instrument (Private.V20\Analysis.DB).</summary>
+    IReadOnlyList<ClassicAnalysisRow> AnalysesFor(string market);
+
+    /// <summary>Replaces a saved analysis's stream (same length); nothing else in its row changes.</summary>
+    void UpdateAnalysis(ClassicAnalysisRow analysis, byte[] stream);
+
     /// <summary>Registers a new instrument in History, &lt;CC&gt;_DATA, Category, ItemList and symbols.</summary>
     void InsertInstrument(ClassicHistoryRow history, ClassicDataRow data, ClassicCategoryRow category,
         string itemListTitle, ClassicSymbolRow symbol);

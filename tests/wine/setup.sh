@@ -4,7 +4,7 @@
 #      first update writes from it instead of downloading everything again (set FRESH_STORE=1 to delete it too).
 #   2. IDS Setup.exe from Downloads, Install: IDS unpacked, BDE installed with NET DIR in its config file,
 #      the price helper registered, IDS's own defaults + Price Tails, autostart, shortcuts, Settings → Apps entry.
-#   3. The first update finishes; IDS Charting puts its lock file in C:\IDSWin\NetDir, the tray app ticks
+#   3. The first update finishes, rescaling the saved analyses on adjusted shares (fix B); IDS Charting puts its lock file in C:\IDSWin\NetDir, the tray app ticks
 #      Enable DCOM Price Server, and charts are drawn.
 #   4. Setup run again: Repair, no machine part, a marker file in C:\IDSWin kept.
 #   5. Start again from the original IDS data: backup made, a file added to Shared is gone.
@@ -84,6 +84,7 @@ echo "== 3. first update and IDS Charting"
 for _ in $(seq 1 180); do sleep 10; log | tail -n +"$START_LINE" | grep -qE "Sync done|Update failed|not the original" && break; done
 log | tail -n +"$START_LINE" | grep -E "Sync done|Update failed|not the original|ERROR" | head -5
 log | tail -n +"$START_LINE" | grep -q "Sync done" || fail "the first update did not finish"
+log | tail -n +"$START_LINE" | grep -q "saved analyses rescaled by" || fail "no saved analysis was rescaled (fix B)"
 for _ in $(seq 1 30); do sleep 2; log | tail -n +"$START_LINE" | grep -q "Sync done" && ! pgrep -f "BdeWrite" >/dev/null && break; done
 read -r MM DD YYYY <<< "$(date +'%m %d %Y')"
 (cd "$C/IDSWin" && wine IdsWinV2.exe >/dev/null 2>&1 &)   # beside the running tray app (draw.sh without REUSE restarts Wine)
@@ -113,7 +114,7 @@ xdotool windowclose "$W" 2>/dev/null || true
 echo "== 5. start again from the original IDS data"
 SHARED=$(ls -d "$C/IDSWin/"[Ss]hared)
 echo added > "$SHARED/added-later.txt"
-BACKUPS_BEFORE=$(ls "$DATA/backups" | wc -l)
+NEWEST_BEFORE=$(ls "$DATA/backups" | sort | tail -1)   # the count stays at the cap (10 + the first) once full
 (cd "$U/Downloads" && wine "IDS Setup.exe" >/dev/null 2>&1 &)
 W=$(window); sleep 2
 click "$W" 165 218; sleep 3; shot 5-confirm
@@ -122,7 +123,7 @@ D=$(xdotool search --name "IDS Charting and IDS Price Service" | grep -v "^$W\$"
 eval "$(xdotool getwindowgeometry --shell "$D")"; xdotool mousemove $((X + WIDTH / 2)) $((Y + 20)) click 1; xdotool key y
 sleep 30; shot 5-done
 [ -f "$SHARED/added-later.txt" ] && fail "Shared was not replaced"
-[ "$(ls "$DATA/backups" | wc -l)" -gt "$BACKUPS_BEFORE" ] || fail "no backup before starting again"
+[ "$(ls "$DATA/backups" | sort | tail -1)" != "$NEWEST_BEFORE" ] || fail "no backup before starting again"
 xdotool windowclose "$W" 2>/dev/null || true
 
 echo "== 6. uninstall"

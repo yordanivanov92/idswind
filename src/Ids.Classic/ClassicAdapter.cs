@@ -1,3 +1,4 @@
+using Ids.Classic.Analyses;
 using Ids.Classic.Db;
 using Ids.Classic.Prices;
 using Ids.Core.Model;
@@ -21,7 +22,8 @@ namespace Ids.Classic;
 /// </list>
 /// Nothing is written when the new layout equals what the tables already hold.
 /// </summary>
-public sealed class ClassicAdapter(IClassicDatabase db, ILogger log, Action<string, string>? registered = null) : IClassicSink
+public sealed class ClassicAdapter(IClassicDatabase db, ILogger log, Action<string, string>? registered = null,
+    AnalysisRecord? analyses = null) : IClassicSink
 {
     public const int JoinDays = 20;
     /// <summary>A join ratio this close to 1 is Yahoo-vs-IDS noise, not a split: the original prices (and the
@@ -88,9 +90,36 @@ public sealed class ClassicAdapter(IClassicDatabase db, ILogger log, Action<stri
         var data = layout.Data with { Market = key };
         if (Same(h, d, row, data)) return;
 
+        // the analyses first: a run interrupted after them finds them recorded and does not scale them twice
+        if (ratio != 1) RescaleAnalyses(instrument, key, ratio);
         db.UpdatePrices(row, data);
         log.LogInformation("{Symbol}: {Key} written up to {Updated}{Join}", instrument.Symbol, key, layout.Updated,
             ratio == 1 ? "" : $" (IDS days before {storeFirst} scaled by {ratio:0.####})");
+    }
+
+    /// <summary>
+    /// Fix B (spike S5): the saved analyses drawn on IDS's own prices (saved by 3 Oct 2003) follow the old prices
+    /// when they are scaled at the join: their prices × ratio, their Gann angles as exact fractions. An analysis
+    /// that does not decode completely, or was saved later (drawn on the new prices), is left as it is.
+    /// </summary>
+    private void RescaleAnalyses(Instrument instrument, string key, decimal ratio)
+    {
+        int done = 0;
+        foreach (var a in db.AnalysesFor(key))
+        {
+            if (a.Modified is not { } saved || DateOnly.FromDateTime(saved) > OriginalDataEnd) continue;
+            if (analyses?.Get(a.WindowNo) == AnalysisRecord.Value(ratio, a.Stream)) continue;   // already rescaled by this ratio
+            if (AnalysisStream.Rescale(a.Stream, ratio) is not { } scaled)
+            {
+                log.LogWarning("{Symbol}: saved analysis {Window} could not be read completely; left as it was", instrument.Symbol, a.WindowNo);
+                continue;
+            }
+            db.UpdateAnalysis(a, scaled);
+            analyses?.Set(a.WindowNo, AnalysisRecord.Value(ratio, scaled));
+            done++;
+        }
+        if (done > 0)
+            log.LogInformation("{Symbol}: {Count} saved analyses rescaled by {Ratio:0.####} with the old prices", instrument.Symbol, done, ratio);
     }
 
     private void Register(Instrument instrument, List<DailyBar> bars)

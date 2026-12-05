@@ -150,9 +150,18 @@ says so, and you can tick it yourself.
 
 Saved analyses open as before.
 
-**Known, not fixed yet:** for about 47 shares, the old prices were adjusted to match the new
-ones (see [About the prices](#5-about-the-prices)). On those shares, saved analyses open with
-their drawings away from the bars. A fix is planned.
+**Shares whose old prices were adjusted.** For about 47 shares, the old prices were adjusted to
+match the new ones (see [About the prices](#5-about-the-prices)). Their saved analyses (about 60)
+are adjusted the same way during the first update, so the drawings stay on the bars:
+
+- anchor points, retracements and notes move with the prices;
+- each Gann angle keeps its exact slope against the bars. Its label then shows the adjusted
+  points per 10 periods: for example, a 24x1 angle on a share whose prices were multiplied by
+  0.796 now reads **191x10**;
+- time cycles, percentage lines and the text of notes are not changed. A note that quotes a
+  price keeps the old figure.
+
+Only analyses saved before October 2003 are adjusted, and a backup is made first.
 
 ### Adding or removing ETFs
 

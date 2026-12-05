@@ -56,9 +56,10 @@ data ever gets into a bad state (see the end of this page).
    - **Expected:** each one ends on the last weekday before today (or today, after 17:30).
      There is no big jump in October 2003, where the old data meets the new. Your saved analyses
      still open.
-   - **Known, not fixed yet:** on about 47 shares whose old prices were adjusted (for splits and
-     rights issues since 2003), saved analyses open with their drawings away from the bars.
-     There is no need to report these.
+   - **Saved analyses on adjusted shares**: the log (*Open log*) lists them in lines ending
+     "saved analyses rescaled by …". Open two or three of those. **Expected:** the
+     anchor points sit on highs and lows as before, and the Gann angles carry labels such as
+     "191x10". **Send me:** a photo of any analysis whose drawings are away from the bars.
    - **Send me:** a photo of any chart that looks wrong, and its name.
 
 6. **Today's prices**: on a weekday between 08:00 and 16:30 (UK time), after a day on which the

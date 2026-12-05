@@ -14,6 +14,9 @@ public sealed class FakeClassicDatabase : IClassicDatabase
     public List<ClassicSymbolRow> Symbols { get; } = new();
     public int Updates { get; private set; }
     public int Inserts { get; private set; }
+    public List<ClassicAnalysisRow> Analyses { get; } = new();
+    public int AnalysisUpdates { get; private set; }
+    public bool FailUpdatePrices { get; set; }
 
     /// <summary>An original-looking IDS instrument laid out from a weekday series.</summary>
     public void AddOriginal(string market, string title, DateOnly started, IReadOnlyList<HighLow> series, double slot = 1)
@@ -36,6 +39,7 @@ public sealed class FakeClassicDatabase : IClassicDatabase
 
     public void UpdatePrices(ClassicHistoryRow history, ClassicDataRow data)
     {
+        if (FailUpdatePrices) throw new IOException("write failed");
         if (!History.ContainsKey(history.Market)) throw new InvalidOperationException($"{history.Market} not found");
         History[history.Market] = history;
         Data[data.Market] = data;
@@ -52,6 +56,17 @@ public sealed class FakeClassicDatabase : IClassicDatabase
         ItemList[history.Market] = itemListTitle;
         Symbols.Add(symbol);
         Inserts++;
+    }
+
+    public IReadOnlyList<ClassicAnalysisRow> AnalysesFor(string market) =>
+        Analyses.Where(a => a.IdsKey.Equals(market, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    public void UpdateAnalysis(ClassicAnalysisRow analysis, byte[] stream)
+    {
+        var i = Analyses.FindIndex(a => a.WindowNo == analysis.WindowNo);
+        if (i < 0) throw new InvalidOperationException($"analysis {analysis.WindowNo} not found");
+        Analyses[i] = Analyses[i] with { Stream = stream };
+        AnalysisUpdates++;
     }
 
     public void Dispose() { }

@@ -39,7 +39,7 @@ everyday use, the data and troubleshooting.
 | **Today's prices** | Today's high, low, last price and change, about **15 minutes delayed**, from the 08:00 open until the evening update. Cached for 5 minutes. |
 | **History** | 111 instruments IDS already had (both indices included) run on from IDS's own data, with Oct 2003 to today filled in. New instruments start 12 months back. |
 | **Shown in IDS** | Daily, weekly and monthly highs and lows; IDS draws high–low bars only. The store keeps open, high, low, close and volume, plus 15-minute bars for today. |
-| **Adjustments** | Adjusted for splits, consolidations and rights issues; not for dividends. To join without a jump, IDS's old prices for a share are scaled by the factor Yahoo applied since 2003. |
+| **Adjustments** | Adjusted for splits, consolidations and rights issues; not for dividends. To join without a jump, IDS's old prices for a share are scaled by the factor Yahoo applied since 2003. The saved Gann analyses on those shares are adjusted with them (prices, and angles as exact fractions). |
 | **Quality checks** | Bad highs and lows (far outside the day's open and close, and the usual range) are trimmed. Days that move more than 50% without a split are held until confirmed. The last 30 days are re-checked at every update, and a revised history is downloaded again. |
 | **Membership** | The member lists are re-read weekly. Leavers keep being updated. Instruments Yahoo stops answering for (after 5 sessions) are retired and keep their prices. |
 | **Not covered** | Real-time data; everything else in IDS's old database (other markets, and UK shares outside today's FTSE 100 and FTSE 250), which stays at 3 Oct 2003; and anything IDS cannot display (opens, closes, volumes). |
@@ -110,10 +110,6 @@ The full steps are in the [user manual](windows-setup/MANUAL.md). In short: doub
   prompt. [`windows-setup/TESTING.md`](windows-setup/TESTING.md) is the checklist for that.
 - **Smart App Control** (fresh Windows 11 installs only) blocks unsigned programs, IDS Charting
   included. The manual says how to turn it off. The setup file is not code-signed.
-- **Saved analyses on about 47 shares open with their drawings off the bars.** Those shares'
-  old prices are scaled at the join, but the analyses keep the old prices. Two fixes are proven
-  on the bench, and the choice between them is pending: see
-  [spike S5](docs/spikes/S5-saved-analyses.md).
 - **New instruments are not in the *Analysed* folders.** They are found by name, or saved into
   a folder by the user (*File → Save In*).
 
@@ -127,7 +123,7 @@ The full steps are in the [user manual](windows-setup/MANUAL.md). In short: doub
 | `src/Ids.Bridge` | The Price Tails server, the live-quote cache, and the switch that ticks *Enable DCOM Price Server* |
 | `src/Ids.Service` | Scheduler, status rules, settings, autostart, logs, self-test, and setup's logic (`Setup/`) |
 | `src/IdsPriceService` | The one program: setup window, elevation, uninstall and the tray app (WinForms, x86) |
-| `src/IdsTool` | Command-line tool for development: `sync`, `build-mapping`, `bridge`, `series`, `rebuild-check`, `bde-smoke`… |
+| `src/IdsTool` | Command-line tool for development: `sync`, `build-mapping`, `bridge`, `series`, `rebuild-check`, `analyses-check`, `bde-smoke`… |
 | `config/mapping.csv` | Yahoo symbol → IDS instrument |
 | `windows-setup/` | The user manual (also built into the program) and the Windows 10/11 test checklist |
 | `tests/` | Unit tests (`Ids.*.Tests`) and the Wine bench scripts (`tests/wine`) |

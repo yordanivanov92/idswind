@@ -135,6 +135,7 @@ internal sealed class BdeTable : IDisposable
             decimal x when type is 'N' or '$' => BitConverter.GetBytes((double)x),
             short x when type == 'S' => BitConverter.GetBytes(x),
             int x when type == 'S' => BitConverter.GetBytes(checked((short)x)),
+            int x when type is '+' or 'I' => BitConverter.GetBytes(x),
             _ => throw new ArgumentException($"cannot put {value.GetType().Name} into {field} ({type})"),
         };
         Check(DbiPutField(_cursor, no, buffer, src), $"put {field}");

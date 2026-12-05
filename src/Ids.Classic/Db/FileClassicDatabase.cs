@@ -61,6 +61,33 @@ public sealed class FileClassicDatabase(string idsRoot) : IClassicDatabase
     private HashSet<string> LoadItemKeys() =>
         ParadoxTable.Open(ClassicPaths.Shared(Root, "ItemList.DB")).Records().Select(r => S(r["Market"])).ToHashSet();
 
+    private List<ClassicAnalysisRow>? _analyses;
+
+    public IReadOnlyList<ClassicAnalysisRow> AnalysesFor(string market) =>
+        (_analyses ??= LoadAnalyses()).Where(a => a.IdsKey.Equals(market, StringComparison.OrdinalIgnoreCase)).ToList();
+
+    private List<ClassicAnalysisRow> LoadAnalyses()
+    {
+        var path = ClassicPaths.Private(Root, "Analysis.DB");
+        if (!File.Exists(path)) return [];
+        return ParadoxTable.Open(path).Records()
+            .Where(r => r["Window No."] is int && r["IDS Key"] is string)
+            .Select(r => new ClassicAnalysisRow((int)r["Window No."]!, r["Folder Key"] is int f ? (short)f : (short)0,
+                S(r["IDS Key"]), r["Modified"] as DateTime?, B(r["Analysis Stream"])))
+            .ToList();
+    }
+
+    /// <summary>Keeps the cached rows in step with a write made through BDE.</summary>
+    internal void ApplyAnalysis(ClassicAnalysisRow analysis, byte[] stream)
+    {
+        if (_analyses is null) return;
+        var i = _analyses.FindIndex(a => a.WindowNo == analysis.WindowNo && a.FolderKey == analysis.FolderKey);
+        if (i >= 0) _analyses[i] = _analyses[i] with { Stream = stream };
+    }
+
+    public void UpdateAnalysis(ClassicAnalysisRow analysis, byte[] stream) =>
+        throw new NotSupportedException("FileClassicDatabase is read-only; write through BdeClassicDatabase.");
+
     public void UpdatePrices(ClassicHistoryRow history, ClassicDataRow data) =>
         throw new NotSupportedException("FileClassicDatabase is read-only; write through BdeClassicDatabase.");
 
@@ -78,6 +105,7 @@ public sealed class FileClassicDatabase(string idsRoot) : IClassicDatabase
         _categories = null;
         _symbols = null;
         _itemKeys = null;
+        _analyses = null;
     }
 
     /// <summary>Keeps the cached snapshot in step with a write made through BDE (which may not be on disk yet).</summary>

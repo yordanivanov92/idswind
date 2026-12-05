@@ -1,3 +1,4 @@
+using Ids.Classic.Analyses;
 using Ids.Classic.Db;
 using Ids.Classic.Safety;
 using Ids.Core.Mapping;
@@ -28,7 +29,8 @@ public static class ClassicSession
             return (null, problems);
         }
         var guarded = new BackupOnFirstWrite(db, () => BackupService.CreateZip(idsRoot, backupDir, KeepBackups), log);
-        return (new ClassicAdapter(guarded, log, (symbol, key) => Remember(store, symbol, key)), []);
+        var analyses = new AnalysisRecord(w => store.GetMeta(AnalysisRecord.Key(w)), (w, v) => store.SetMeta(AnalysisRecord.Key(w), v));
+        return (new ClassicAdapter(guarded, log, (symbol, key) => Remember(store, symbol, key), analyses), []);
     }
 
     private static void Remember(PriceStore store, string symbol, string key)

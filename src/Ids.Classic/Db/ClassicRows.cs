@@ -18,3 +18,6 @@ public sealed record ClassicCategoryRow(string Market, short Category, short Are
 
 /// <summary>A row of Private.V20\symbols.DB.</summary>
 public sealed record ClassicSymbolRow(string IdsKey, string? BridgeSymbol, string ReutersSymbol, short? Multiplier);
+
+/// <summary>A row of Private.V20\Analysis.DB: one saved analysis (the "Analysed" tree). Key: Window No. + Folder Key.</summary>
+public sealed record ClassicAnalysisRow(int WindowNo, short FolderKey, string IdsKey, DateTime? Modified, byte[] Stream);

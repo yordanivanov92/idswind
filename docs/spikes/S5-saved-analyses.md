@@ -1,7 +1,7 @@
 # Spike S5: saved Gann analyses after the update
 
-Date: 2026-12-05. **Result:** problem confirmed. Two fixes were proven on the Wine bench. Which one
-to use is **not yet decided**, and nothing is implemented yet.
+Date: 2026-12-05. **Result:** problem confirmed, and two fixes were proven on the Wine bench. The
+user chose **fix B** (prices and angles), which is now implemented (see "Implemented" at the end).
 
 ## Problem
 
@@ -82,7 +82,7 @@ throw-away copy. The screenshots stay on the bench.
 Neither fix changes time cycles or percentage lines. The text of a note is not changed, even when
 it quotes a price.
 
-## If implemented
+## Implemented (fix B)
 
 - An `AnalysisStream` reader in `Ids.Classic` returns the price fields and angles. A stream that
   does not parse to its last byte is left untouched and logged.
@@ -94,3 +94,21 @@ it quotes a price.
   Record the window number and the ratio in the store, so that a rerun never rescales twice.
 - Write through BDE like the price tables. The backup before every write session already
   includes `Private.V20`.
+
+**What was built:**
+
+- `Ids.Classic/Analyses/AnalysisStream.Rescale` decodes the grammar above. It refuses any stream
+  that does not decode exactly to its last byte, and the rare `cc 00 00 00` anchors.
+- `ClassicAdapter` runs it whenever it scales an instrument's old prices (join ratio outside
+  `JoinSnap`). That happens just before the prices are written and after the session's backup.
+  It runs only for analyses saved by 3 Oct 2003.
+- The store records, per window number, the ratio and a hash of the stream written
+  (`classic.analysis.<window>`). This means:
+  - a run interrupted between the analyses and the prices never rescales one twice;
+  - original analyses put back by "start again" are rescaled again.
+- `IdsTool analyses-check <IDS folder>` reports what the first update will do. On the client's
+  data: 627 analyses, 623 decode completely, and 59 on 47 instruments will be rescaled, with
+  none left out.
+- On the bench, the test analysis opened in IDS Charting as it was originally drawn: anchors on
+  their highs and lows, the 24x1 angle (now 191x10) through the same low, and the same view
+  dates.
