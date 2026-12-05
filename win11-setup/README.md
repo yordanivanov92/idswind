@@ -6,6 +6,8 @@
 
 ## What you need
 
+- `ids-win11-kit.zip`, unzipped anywhere: these notes, the `.bat` files and the
+  `IdsPriceService` folder.
 - The `idswin` program folder (from `idswin.zip`).
 - `bde52.exe` - the "BDE Information Utility" installer, which contains the
   Borland Database Engine 5.2 (the same one used on the XP machine).
