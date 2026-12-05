@@ -22,6 +22,8 @@ public sealed class BackupOnFirstWrite(IClassicDatabase inner, Func<string> back
     public IReadOnlyList<ClassicSymbolRow> AllSymbols() => inner.AllSymbols();
     public ClassicCategoryRow? GetCategory(string market) => inner.GetCategory(market);
     public IReadOnlySet<string> AllItemListKeys() => inner.AllItemListKeys();
+    public IReadOnlyCollection<string> AllDataKeys(string marketCode) => inner.AllDataKeys(marketCode);
+    public IReadOnlyCollection<string> AllCategoryKeys() => inner.AllCategoryKeys();
 
     public void UpdatePrices(ClassicHistoryRow history, ClassicDataRow data)
     {

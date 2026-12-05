@@ -30,6 +30,9 @@ public sealed class FakeClassicDatabase : IClassicDatabase
     public IReadOnlyList<ClassicSymbolRow> AllSymbols() => Symbols;
     public ClassicCategoryRow? GetCategory(string market) => Categories.GetValueOrDefault(market);
     public IReadOnlySet<string> AllItemListKeys() => ItemList.Keys.ToHashSet();
+    public IReadOnlyCollection<string> AllDataKeys(string marketCode) =>
+        Data.Keys.Where(k => k.StartsWith(marketCode + ",", StringComparison.Ordinal)).ToList();
+    public IReadOnlyCollection<string> AllCategoryKeys() => Categories.Keys.ToList();
 
     public void UpdatePrices(ClassicHistoryRow history, ClassicDataRow data)
     {

@@ -1,4 +1,5 @@
 using Ids.Service;
+using Microsoft.Extensions.Logging;
 
 namespace IdsPriceService;
 
@@ -35,8 +36,25 @@ internal static class Program
         Application.EnableVisualStyles();
         Application.SetCompatibleTextRenderingDefault(false);
         Application.SetHighDpiMode(HighDpiMode.SystemAware);
-        using var app = new TrayApp(paths, settings, logs, log);
-        Application.Run(app);
+        // An error in a menu or timer handler is logged and the app carries on (no .NET error dialog).
+        Application.SetUnhandledExceptionMode(UnhandledExceptionMode.CatchException);
+        Application.ThreadException += (_, e) => log.LogError(e.Exception, "Unexpected error");
+        AppDomain.CurrentDomain.UnhandledException += (_, e) =>
+            log.LogError(e.ExceptionObject as Exception, "Unexpected error; IDS Price Service stops");
+
+        TrayApp app;
+        try
+        {
+            app = new TrayApp(paths, settings, logs, log);
+        }
+        catch (Exception e)
+        {
+            log.LogError(e, "IDS Price Service could not start");
+            MessageBox.Show($"IDS Price Service could not start:\n\n{e.Message}\n\nThe log is in {paths.Logs}",
+                "IDS Price Service", MessageBoxButtons.OK, MessageBoxIcon.Error);
+            return 1;
+        }
+        using (app) Application.Run(app);
         return 0;
     }
 }

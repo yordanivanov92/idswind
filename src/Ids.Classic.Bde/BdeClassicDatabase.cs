@@ -25,12 +25,41 @@ public sealed class BdeClassicDatabase : IClassicDatabase
         _snapshot = new FileClassicDatabase(idsRoot);
         lock (InitLock)
         {
-            if (_initCount++ == 0) Check(DbiInit(IntPtr.Zero), "DbiInit");
+            // Counted only once BDE is up, so a failed start is tried again by the next instance.
+            if (_initCount == 0)
+            {
+                Check(DbiInit(IntPtr.Zero), "DbiInit");
+                try
+                {
+                    var priv = Path.Combine(Path.GetTempPath(), "IDS Price Service", "bde");
+                    Directory.CreateDirectory(priv);
+                    Check(DbiSetPrivateDir(priv), "set the private directory");
+                }
+                catch
+                {
+                    DbiExit();
+                    throw;
+                }
+            }
+            _initCount++;
         }
-        var priv = Path.Combine(Path.GetTempPath(), "IDS Price Service", "bde");
-        Directory.CreateDirectory(priv);
-        DbiSetPrivateDir(priv);
-        Check(DbiOpenDatabase(null, null, dbiREADWRITE, dbiOPENSHARED, null, 0, IntPtr.Zero, IntPtr.Zero, out _db), "open database");
+        try
+        {
+            Check(DbiOpenDatabase(null, null, dbiREADWRITE, dbiOPENSHARED, null, 0, IntPtr.Zero, IntPtr.Zero, out _db), "open database");
+        }
+        catch
+        {
+            Release();
+            throw;
+        }
+    }
+
+    private static void Release()
+    {
+        lock (InitLock)
+        {
+            if (--_initCount == 0) DbiExit();
+        }
     }
 
     public ClassicHistoryRow? GetHistory(string market) => _snapshot.GetHistory(market);
@@ -39,6 +68,8 @@ public sealed class BdeClassicDatabase : IClassicDatabase
     public IReadOnlyList<ClassicSymbolRow> AllSymbols() => _snapshot.AllSymbols();
     public ClassicCategoryRow? GetCategory(string market) => _snapshot.GetCategory(market);
     public IReadOnlySet<string> AllItemListKeys() => _snapshot.AllItemListKeys();
+    public IReadOnlyCollection<string> AllDataKeys(string marketCode) => _snapshot.AllDataKeys(marketCode);
+    public IReadOnlyCollection<string> AllCategoryKeys() => _snapshot.AllCategoryKeys();
 
     public void UpdatePrices(ClassicHistoryRow history, ClassicDataRow data)
     {
@@ -62,7 +93,31 @@ public sealed class BdeClassicDatabase : IClassicDatabase
     public void InsertInstrument(ClassicHistoryRow history, ClassicDataRow data, ClassicCategoryRow category,
         string itemListTitle, ClassicSymbolRow symbol)
     {
-        // History last: it is what makes the instrument visible (name search, charts)
+        // ItemList and History last: they make the instrument visible (name list, charts), so an interrupted
+        // registration leaves only rows the program does not show. Their key is never handed out again
+        // (ClassicRowFactory.KeysInUse); after a failure here the snapshot is re-read so this run sees them too.
+        try
+        {
+            Insert(history, data, category, itemListTitle, symbol);
+        }
+        catch
+        {
+            _snapshot.Reload();
+            throw;
+        }
+        _snapshot.ApplyInsert(history, data, category, itemListTitle, symbol);
+    }
+
+    private void Insert(ClassicHistoryRow history, ClassicDataRow data, ClassicCategoryRow category,
+        string itemListTitle, ClassicSymbolRow symbol)
+    {
+        using (var t = Open(ClassicPaths.Private(Root, "symbols.DB")))
+        {
+            t.NewRecord();
+            t.Put("IDSKey", symbol.IdsKey); t.Put("Bridge Symbol", symbol.BridgeSymbol);
+            t.Put("Reuters Symbol", symbol.ReutersSymbol); t.Put("Multiplier", symbol.Multiplier);
+            t.Insert();
+        }
         using (var t = Open(ClassicPaths.Shared(Root, ClassicPaths.DataTable(data.Market) + ".DB")))
         {
             t.NewRecord(); t.Put("Market", data.Market); PutData(t, data, existing: false); t.Insert();
@@ -79,18 +134,10 @@ public sealed class BdeClassicDatabase : IClassicDatabase
         {
             t.NewRecord(); t.Put("Market", history.Market); t.Put("Title", itemListTitle); t.Insert();
         }
-        using (var t = Open(ClassicPaths.Private(Root, "symbols.DB")))
-        {
-            t.NewRecord();
-            t.Put("IDSKey", symbol.IdsKey); t.Put("Bridge Symbol", symbol.BridgeSymbol);
-            t.Put("Reuters Symbol", symbol.ReutersSymbol); t.Put("Multiplier", symbol.Multiplier);
-            t.Insert();
-        }
         using (var t = Open(ClassicPaths.Shared(Root, "History.DB")))
         {
             t.NewRecord(); PutHistory(t, history, existing: false); t.Insert();
         }
-        _snapshot.ApplyInsert(history, data, category, itemListTitle, symbol);
     }
 
     /// <summary>Re-reads one instrument through BDE by primary key (verification).</summary>
@@ -136,10 +183,9 @@ public sealed class BdeClassicDatabase : IClassicDatabase
 
     public void Dispose()
     {
-        if (_db != IntPtr.Zero) DbiCloseDatabase(ref _db);
-        lock (InitLock)
-        {
-            if (--_initCount == 0) DbiExit();
-        }
+        if (_db == IntPtr.Zero) return;
+        DbiCloseDatabase(ref _db);
+        _db = IntPtr.Zero;
+        Release();
     }
 }

@@ -49,7 +49,11 @@ internal sealed class TrayApp : ApplicationContext
     private readonly System.Windows.Forms.Timer _scheduleTimer = new() { Interval = 60_000 };
     private readonly System.Windows.Forms.Timer _tailsTimer = new() { Interval = 5_000 };
     private readonly CancellationTokenSource _stop = new();
+    private static readonly TimeSpan StopWaitOnExit = TimeSpan.FromSeconds(60);
+    private static readonly TimeSpan StopWaitOnShutdown = TimeSpan.FromSeconds(20);
     private bool _running;
+    private bool _selfTesting;
+    private Task<RunRecord>? _runTask;
     private nint _tailsWindow;
     private DateTime _tailsSeen;
     private bool _tailsHandled;
@@ -116,6 +120,7 @@ internal sealed class TrayApp : ApplicationContext
         _icon = new NotifyIcon { ContextMenuStrip = menu, Visible = true };
         _icon.DoubleClick += (_, _) => OpenLog();
 
+        SystemEvents.SessionEnding += OnSessionEnding;
         _scheduleTimer.Tick += (_, _) => CheckSchedule();
         _tailsTimer.Tick += async (_, _) => await WatchTailsAsync();
         _scheduleTimer.Start();
@@ -136,7 +141,7 @@ internal sealed class TrayApp : ApplicationContext
 
     private void CheckSchedule()
     {
-        if (_running || _runner is null) return;
+        if (_running || _selfTesting || _runner is null) return;
         var now = DateTimeOffset.UtcNow;
         var last = _runner.LastRun;
         var due = Scheduler.IsDailyDue(now, _runner.LastSession);
@@ -148,7 +153,7 @@ internal sealed class TrayApp : ApplicationContext
 
     private async void StartRun()
     {
-        if (_running || _runner is null) return;
+        if (_running || _selfTesting || _runner is null || _stop.IsCancellationRequested) return;
         _running = true;
         UpdateStatus();
         var first = _runner.LastSession is null;
@@ -158,7 +163,8 @@ internal sealed class TrayApp : ApplicationContext
         RunRecord? run = null;
         try
         {
-            run = await Task.Run(() => _runner.RunAsync(_stop.Token));
+            _runTask = Task.Run(() => _runner.RunAsync(_stop.Token));
+            run = await _runTask;
         }
         catch (OperationCanceledException) when (_stop.IsCancellationRequested)
         {
@@ -207,7 +213,25 @@ internal sealed class TrayApp : ApplicationContext
 
     private async Task SelfTestAsync()
     {
-        var lines = await SelfTest.RunAsync([
+        if (_selfTesting) return;
+        _selfTesting = true;   // no update starts meanwhile: the BDE check must not share the engine with one
+        IReadOnlyList<string> lines;
+        try
+        {
+            lines = await RunSelfTestAsync();
+        }
+        finally
+        {
+            _selfTesting = false;
+        }
+        if (_setupProblem is not null) lines = [.. lines, "FAIL  Setup: " + _setupProblem];
+        _log.LogInformation("Self-test:{Lines}", string.Concat(lines.Select(l => Environment.NewLine + "    " + l)));
+        MessageBox.Show(string.Join(Environment.NewLine, lines), "IDS Price Service self-test", MessageBoxButtons.OK,
+            lines.Any(l => l.StartsWith("FAIL", StringComparison.Ordinal)) ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
+    }
+
+    private Task<IReadOnlyList<string>> RunSelfTestAsync() =>
+        SelfTest.RunAsync([
             new("Price store", _ => Task.FromResult(
                 $"{_store.GetInstruments().Count} instruments, prices to {_runner?.LastSession?.ToString("d MMM yyyy", CultureInfo.GetCultureInfo("en-GB")) ?? "none yet"}")),
             new("Yahoo", async ct =>
@@ -218,6 +242,7 @@ internal sealed class TrayApp : ApplicationContext
             new("IDS tables (BDE)", _ =>
             {
                 if (_classic is null) throw new DirectoryNotFoundException($"no IDS Charting data in {_settings.IdsFolder}");
+                if (_running) return Task.FromResult("not checked now: the update is using them");
                 using var db = new BdeClassicDatabase(_settings.IdsFolder);
                 return Task.FromResult($"{db.AllHistory().Count} charts in History.DB");
             }),
@@ -249,11 +274,6 @@ internal sealed class TrayApp : ApplicationContext
                 false => throw new InvalidOperationException("Enable DCOM Price Server is not ticked (View > DDE Setup)"),
             }),
         ], TimeSpan.FromSeconds(20));
-        if (_setupProblem is not null) lines = [.. lines, "FAIL  Setup: " + _setupProblem];
-        _log.LogInformation("Self-test:{Lines}", string.Concat(lines.Select(l => Environment.NewLine + "    " + l)));
-        MessageBox.Show(string.Join(Environment.NewLine, lines), "IDS Price Service self-test", MessageBoxButtons.OK,
-            lines.Any(l => l.StartsWith("FAIL", StringComparison.Ordinal)) ? MessageBoxIcon.Warning : MessageBoxIcon.Information);
-    }
 
     private void ExportLogs()
     {
@@ -285,12 +305,32 @@ internal sealed class TrayApp : ApplicationContext
     private void Exit()
     {
         _log.LogInformation("IDS Price Service stopping");
-        _stop.Cancel();
+        StopUpdate(StopWaitOnExit);
         _scheduleTimer.Stop();
         _tailsTimer.Stop();
         _server.StopAsync().Wait(TimeSpan.FromSeconds(2));
         _icon.Visible = false;
         ExitThread();
+    }
+
+    private void OnSessionEnding(object? sender, SessionEndingEventArgs e)
+    {
+        _log.LogInformation("Windows is {What}", e.Reason == SessionEndReasons.Logoff ? "signing out" : "shutting down");
+        StopUpdate(StopWaitOnShutdown);
+    }
+
+    /// <summary>Asks a running update to stop and waits for it: it stops between two instruments, never in the
+    /// middle of a write to the IDS tables, which a killed process could leave half done.</summary>
+    private void StopUpdate(TimeSpan wait)
+    {
+        _stop.Cancel();
+        if (_runTask is not { IsCompleted: false } run) return;
+        _log.LogInformation("Waiting for the update to stop after the current instrument");
+        try
+        {
+            if (!run.Wait(wait)) _log.LogWarning("The update did not stop within {Seconds} s", wait.TotalSeconds);
+        }
+        catch (AggregateException) { }   // cancelled or failed: either way it has stopped
     }
 
     // ---- icon ----
@@ -326,6 +366,7 @@ internal sealed class TrayApp : ApplicationContext
     {
         if (disposing)
         {
+            SystemEvents.SessionEnding -= OnSessionEnding;
             _stop.Cancel();
             _icon.Dispose();
             _scheduleTimer.Dispose();

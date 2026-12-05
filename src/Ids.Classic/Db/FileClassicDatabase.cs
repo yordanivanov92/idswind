@@ -16,9 +16,14 @@ public sealed class FileClassicDatabase(string idsRoot) : IClassicDatabase
     public IReadOnlyList<ClassicHistoryRow> AllHistory() =>
         _history ??= ParadoxTable.Open(ClassicPaths.Shared(Root, "History.DB")).Records().Select(ToHistory).ToList();
 
-    public ClassicDataRow? GetData(string market)
+    public ClassicDataRow? GetData(string market) => DataRows(ClassicPaths.DataTable(market)).GetValueOrDefault(market);
+
+    public IReadOnlyCollection<string> AllDataKeys(string marketCode) => DataRows(ClassicPaths.DataTable(marketCode)).Keys;
+
+    public IReadOnlyCollection<string> AllCategoryKeys() => Categories().Keys;
+
+    private Dictionary<string, ClassicDataRow> DataRows(string table)
     {
-        var table = ClassicPaths.DataTable(market);
         if (!_data.TryGetValue(table, out var rows))
         {
             var path = ClassicPaths.Shared(Root, table + ".DB");
@@ -29,7 +34,7 @@ public sealed class FileClassicDatabase(string idsRoot) : IClassicDatabase
                 : new();
             _data[table] = rows;
         }
-        return rows.GetValueOrDefault(market);
+        return rows;
     }
 
     private List<ClassicSymbolRow>? _symbols;
@@ -43,14 +48,13 @@ public sealed class FileClassicDatabase(string idsRoot) : IClassicDatabase
                 r["Multiplier"] is int m ? (short)m : null))
             .ToList();
 
-    public ClassicCategoryRow? GetCategory(string market)
-    {
+    public ClassicCategoryRow? GetCategory(string market) => Categories().GetValueOrDefault(market);
+
+    private Dictionary<string, ClassicCategoryRow> Categories() =>
         _categories ??= ParadoxTable.Open(ClassicPaths.Shared(Root, "Category.DB")).Records()
             .Select(r => new ClassicCategoryRow(S(r["Market"]), Sh(r["Category"]), Sh(r["Area"]), Sh(r["Type"]),
                 Sh(r["Sub group"]), Sh(r["Life company"]), Sh(r["Country"]), Sh(r["Currency"])))
             .GroupBy(c => c.Market).ToDictionary(g => g.Key, g => g.First());
-        return _categories.GetValueOrDefault(market);
-    }
 
     public IReadOnlySet<string> AllItemListKeys() => _itemKeys ??= LoadItemKeys();
 
@@ -66,6 +70,16 @@ public sealed class FileClassicDatabase(string idsRoot) : IClassicDatabase
 
     public void Dispose() { }
 
+    /// <summary>Forgets every cached table, so the next read comes from the files.</summary>
+    internal void Reload()
+    {
+        _history = null;
+        _data.Clear();
+        _categories = null;
+        _symbols = null;
+        _itemKeys = null;
+    }
+
     /// <summary>Keeps the cached snapshot in step with a write made through BDE (which may not be on disk yet).</summary>
     internal void ApplyUpdate(ClassicHistoryRow history, ClassicDataRow data)
     {
@@ -80,8 +94,7 @@ public sealed class FileClassicDatabase(string idsRoot) : IClassicDatabase
         string itemListTitle, ClassicSymbolRow symbol)
     {
         ApplyUpdate(history, data);
-        GetCategory(category.Market);
-        _categories![category.Market] = category;
+        Categories()[category.Market] = category;
         (_itemKeys ??= LoadItemKeys()).Add(category.Market);
         (_symbols ??= LoadSymbols()).Add(symbol);
     }

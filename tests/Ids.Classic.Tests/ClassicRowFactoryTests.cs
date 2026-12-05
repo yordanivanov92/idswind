@@ -23,11 +23,24 @@ public class ClassicRowFactoryTests
     }
 
     [Fact]
+    public void Next_key_skips_keys_left_in_any_table_by_an_interrupted_registration()
+    {
+        var db = new FakeClassicDatabase();
+        db.AddOriginal("LO,0003", "Barclays", new DateOnly(2003, 9, 1),
+            [new HighLow(new DateOnly(2003, 9, 1), 400, 410)]);
+        db.Data["LO,0005"] = new ClassicDataRow("LO,0005", [], [], []);   // died after the price row
+        db.Categories["LO,0007"] = new ClassicCategoryRow("LO,0007", 10, 1, 1, 0, 0, 0, 1);
+        db.Data["MS,0040"] = new ClassicDataRow("MS,0040", [], [], []);
+
+        Assert.Equal("LO,0008", ClassicRowFactory.NextKey("LO", ClassicRowFactory.KeysInUse(db, "LO")));
+    }
+
+    [Fact]
     public void Next_key_on_client_data_skips_itemlist_and_symbol_keys()
     {
         TestData.RequireData();
         using var db = new FileClassicDatabase(TestData.Root);
-        Assert.Equal("LO,2589", ClassicRowFactory.NextKey("LO", ClassicRowFactory.KeysInUse(db)));
+        Assert.Equal("LO,2589", ClassicRowFactory.NextKey("LO", ClassicRowFactory.KeysInUse(db, "LO")));
         Assert.Equal(1889.0, ClassicRowFactory.NextSlot(db));
     }
 

@@ -53,7 +53,7 @@ internal static class BdeSmoke
         var started = bars[0].Date;
         var series = SeriesMath.FillWeekdays(bars, started, bars[^1].Date);
         var r = ClassicLayout.Build(started, series);
-        var key = ClassicRowFactory.NextKey("LO", ClassicRowFactory.KeysInUse(db));
+        var key = ClassicRowFactory.NextKey("LO", ClassicRowFactory.KeysInUse(db, "LO"));
         var slot = ClassicRowFactory.NextSlot(db);
         var h = ClassicRowFactory.NewHistory(key, slot, title, started, r);
         db.InsertInstrument(h, r.Data with { Market = key }, new ClassicCategoryRow(key, 10, 1, 1, 0, 0, 0, 1),

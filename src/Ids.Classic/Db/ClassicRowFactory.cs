@@ -16,11 +16,14 @@ public static class ClassicRowFactory
         return factor;
     }
 
-    /// <summary>Every instrument key the classic tables already use, in any table.</summary>
-    public static IEnumerable<string> KeysInUse(IClassicDatabase db) =>
+    /// <summary>Every key of a market code the classic tables already use, in any table: a registration
+    /// interrupted before History was written leaves rows under its key, which must not be handed out again.</summary>
+    public static IEnumerable<string> KeysInUse(IClassicDatabase db, string marketCode) =>
         db.AllHistory().Select(h => h.Market)
             .Concat(db.AllItemListKeys())
-            .Concat(db.AllSymbols().Select(s => s.IdsKey));
+            .Concat(db.AllSymbols().Select(s => s.IdsKey))
+            .Concat(db.AllDataKeys(marketCode))
+            .Concat(db.AllCategoryKeys());
 
     /// <summary>The next "CC,nnnn" key above every key in use for that market code.</summary>
     public static string NextKey(string marketCode, IEnumerable<string> keysInUse)

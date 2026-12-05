@@ -10,6 +10,12 @@ public interface IClassicDatabase : IDisposable
     ClassicCategoryRow? GetCategory(string market);
     IReadOnlySet<string> AllItemListKeys();
 
+    /// <summary>Every key in the price table of a market code (e.g. "LO" → LO_DATA).</summary>
+    IReadOnlyCollection<string> AllDataKeys(string marketCode);
+
+    /// <summary>Every key in Category.</summary>
+    IReadOnlyCollection<string> AllCategoryKeys();
+
     /// <summary>Rewrites an existing instrument's History row and price blocks.</summary>
     void UpdatePrices(ClassicHistoryRow history, ClassicDataRow data);
 

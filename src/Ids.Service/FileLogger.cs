@@ -27,7 +27,8 @@ public sealed class FileLoggerProvider(string dir, TimeProvider clock, int keep 
             _ => "INFO ",
         };
         var line = $"{now.ToString("yyyy-MM-dd HH:mm:ss", CultureInfo.InvariantCulture)} {tag} {message}";
-        if (e is not null) line += Environment.NewLine + "    " + e.GetType().Name + ": " + e.Message;
+        // The whole exception (type, message, stack, inner ones), indented: what remote diagnosis needs.
+        if (e is not null) line += Environment.NewLine + "    " + e.ToString().ReplaceLineEndings(Environment.NewLine + "    ");
         lock (_lock)
         {
             try

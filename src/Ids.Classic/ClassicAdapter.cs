@@ -89,7 +89,7 @@ public sealed class ClassicAdapter(IClassicDatabase db, ILogger log, Action<stri
     {
         var started = bars[0].Date;
         var layout = ClassicLayout.Build(started, SeriesMath.FillWeekdays(bars, started, bars[^1].Date));
-        var key = ClassicRowFactory.NextKey("LO", ClassicRowFactory.KeysInUse(db));
+        var key = ClassicRowFactory.NextKey("LO", ClassicRowFactory.KeysInUse(db, "LO"));
         var history = ClassicRowFactory.NewHistory(key, ClassicRowFactory.NextSlot(db), instrument.Name, started, layout);
         var category = new ClassicCategoryRow(key, CategoryFor(instrument.Kind), AreaUk, 1, 0, 0, 0, CurrencyCode(instrument));
         db.InsertInstrument(history, layout.Data with { Market = key }, category, history.Title.ToUpperInvariant(),
