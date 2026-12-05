@@ -66,7 +66,7 @@ internal static class Elevation
 
     private static void RegisterHelper(string exe) => Run(exe, "/regserver", Path.GetDirectoryName(exe)!);
 
-    /// <summary>Users get modify rights on C:\IDSWin (inherited), as setup-idswin.bat's icacls did.</summary>
+    /// <summary>Users get modify rights on C:\IDSWin (inherited), as the old setup script did.</summary>
     private static void GrantUsers(string folder) => Run("icacls.exe", $"\"{folder}\" /grant *S-1-5-32-545:(OI)(CI)M /T /Q", folder);
 
     private static void Run(string exe, string args, string folder)
