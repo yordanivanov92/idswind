@@ -25,5 +25,5 @@ rem 5. Desktop shortcut
 powershell -NoProfile -Command "$s=(New-Object -ComObject WScript.Shell).CreateShortcut([Environment]::GetFolderPath('CommonDesktopDirectory')+'\IDS Charting.lnk');$s.TargetPath='C:\IDSWin\IdsWinV2.exe';$s.WorkingDirectory='C:\IDSWin';$s.Save()"
 
 echo.
-echo Done. Now set NET DIR in BDE Administrator (README step 4), then start IDS Charting.
+echo Done. Now set NET DIR in BDE Administrator (MANUAL.md step 4), then start IDS Charting.
 pause

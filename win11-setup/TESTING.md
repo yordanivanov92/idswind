@@ -14,7 +14,7 @@ page).
 
 ## A. IDS Charting on its own
 
-1. **Install IDS Charting**: steps 1 to 5 of `README.md`.
+1. **Install IDS Charting**: steps 1 to 5 of `MANUAL.md`.
    - **Expected:** IDS Charting starts. A chart drawn with *Display Upto* set to `03/10/2003`
      shows prices up to October 2003.
    - **Send me:** the exact text of any error box, and the step it came after.
