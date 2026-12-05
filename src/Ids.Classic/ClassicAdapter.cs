@@ -90,8 +90,10 @@ public sealed class ClassicAdapter(IClassicDatabase db, ILogger log, Action<stri
         var data = layout.Data with { Market = key };
         if (Same(h, d, row, data)) return;
 
-        // the analyses first: a run interrupted after them finds them recorded and does not scale them twice
-        if (ratio != 1) RescaleAnalyses(instrument, key, ratio);
+        // the analyses first: a run interrupted after them finds them recorded and does not scale them twice.
+        // Only while the old prices are still IDS's own (the first join): a later split resync leaves analyses as
+        // they are, as IDS itself did after a split.
+        if (ratio != 1 && h.Updated <= OriginalDataEnd) RescaleAnalyses(instrument, key, ratio);
         db.UpdatePrices(row, data);
         log.LogInformation("{Symbol}: {Key} written up to {Updated}{Join}", instrument.Symbol, key, layout.Updated,
             ratio == 1 ? "" : $" (IDS days before {storeFirst} scaled by {ratio:0.####})");
@@ -114,9 +116,11 @@ public sealed class ClassicAdapter(IClassicDatabase db, ILogger log, Action<stri
                 log.LogWarning("{Symbol}: saved analysis {Window} could not be read completely; left as it was", instrument.Symbol, a.WindowNo);
                 continue;
             }
-            db.UpdateAnalysis(a, scaled);
+            // recorded first: a run stopped between the two finds the record and never scales it twice
             analyses?.Set(a.WindowNo, AnalysisRecord.Value(ratio, scaled));
-            done++;
+            if (db.UpdateAnalysis(a, scaled)) done++;
+            else log.LogWarning("{Symbol}: saved analysis {Window} was saved again in IDS Charting during the update; left as it is",
+                instrument.Symbol, a.WindowNo);
         }
         if (done > 0)
             log.LogInformation("{Symbol}: {Count} saved analyses rescaled by {Ratio:0.####} with the old prices", instrument.Symbol, done, ratio);

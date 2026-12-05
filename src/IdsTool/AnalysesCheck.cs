@@ -29,7 +29,7 @@ internal static class AnalysesCheck
                 bool ok = AnalysisStream.Rescale(a.Stream, 0.5m) is not null;
                 if (ok) decode++;
                 if (!ratios.TryGetValue(key, out var r) || Math.Abs(r - 1) < ClassicAdapter.JoinSnap) continue;
-                if (a.Modified is { } m && DateOnly.FromDateTime(m) > ClassicAdapter.OriginalDataEnd) continue;
+                if (a.Modified is not { } m || DateOnly.FromDateTime(m) > ClassicAdapter.OriginalDataEnd) continue;   // as the adapter
                 if (ok) { rescaled++; instruments.Add(key); }
                 else { refused++; Console.WriteLine($"  {key} window {a.WindowNo}: does not decode completely, would be left as it is"); }
             }

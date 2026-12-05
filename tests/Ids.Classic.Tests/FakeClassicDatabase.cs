@@ -17,6 +17,7 @@ public sealed class FakeClassicDatabase : IClassicDatabase
     public List<ClassicAnalysisRow> Analyses { get; } = new();
     public int AnalysisUpdates { get; private set; }
     public bool FailUpdatePrices { get; set; }
+    public bool AnalysisChangedOnDisk { get; set; }
 
     /// <summary>An original-looking IDS instrument laid out from a weekday series.</summary>
     public void AddOriginal(string market, string title, DateOnly started, IReadOnlyList<HighLow> series, double slot = 1)
@@ -61,12 +62,14 @@ public sealed class FakeClassicDatabase : IClassicDatabase
     public IReadOnlyList<ClassicAnalysisRow> AnalysesFor(string market) =>
         Analyses.Where(a => a.IdsKey.Equals(market, StringComparison.OrdinalIgnoreCase)).ToList();
 
-    public void UpdateAnalysis(ClassicAnalysisRow analysis, byte[] stream)
+    public bool UpdateAnalysis(ClassicAnalysisRow analysis, byte[] stream)
     {
+        if (AnalysisChangedOnDisk) return false;
         var i = Analyses.FindIndex(a => a.WindowNo == analysis.WindowNo);
         if (i < 0) throw new InvalidOperationException($"analysis {analysis.WindowNo} not found");
         Analyses[i] = Analyses[i] with { Stream = stream };
         AnalysisUpdates++;
+        return true;
     }
 
     public void Dispose() { }

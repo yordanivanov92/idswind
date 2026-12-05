@@ -14,7 +14,13 @@ public sealed class ClassicAdapterAnalysesTests
     private readonly FakeClassicDatabase _db = new();
     private readonly Dictionary<int, string> _record = new();
 
-    private ClassicAdapter Adapter() => new(_db, NullLogger.Instance, analyses: new AnalysisRecord(_record.GetValueOrDefault, (w, v) => _record[w] = v));
+    private bool _failRecord;
+
+    private ClassicAdapter Adapter() => new(_db, NullLogger.Instance, analyses: new AnalysisRecord(_record.GetValueOrDefault, (w, v) =>
+    {
+        if (_failRecord) throw new IOException("store write failed");
+        _record[w] = v;
+    }));
 
     private static decimal Low(DateOnly d) => 460m + d.DayNumber % 7;
 
@@ -103,5 +109,53 @@ public sealed class ClassicAdapterAnalysesTests
         _db.Analyses.Add(original);
         Adapter().Apply(Linked(), Store(0.92m));
         Assert.Equal(503 * 0.92, AnchorPrice(149), 6);
+    }
+
+    [Fact]
+    public void A_failed_record_write_never_leads_to_a_second_rescale()
+    {
+        AddBarclays();
+        AddAnalysis(149, new DateTime(2002, 3, 16));
+        _failRecord = true;
+        Assert.Throws<IOException>(() => Adapter().Apply(Linked(), Store(0.92m)));
+        _failRecord = false;
+        Adapter().Apply(Linked(), Store(0.92m));
+        Assert.Equal(503 * 0.92, AnchorPrice(149), 6);
+        Assert.Equal(1, _db.AnalysisUpdates);
+    }
+
+    [Fact]
+    public void An_analysis_saved_while_the_update_ran_is_not_overwritten()
+    {
+        AddBarclays();
+        AddAnalysis(149, new DateTime(2002, 3, 16));
+        _db.AnalysisChangedOnDisk = true;   // the client saved it in IDS Charting after the update read it
+        Adapter().Apply(Linked(), Store(0.92m));
+        Assert.Equal(0, _db.AnalysisUpdates);
+        Assert.NotNull(_db.GetHistory("LO,0001"));   // the prices are still written
+        Assert.True(_db.Updates > 0);
+    }
+
+    [Fact]
+    public void The_next_day_leaves_analyses_alone()
+    {
+        AddBarclays();
+        AddAnalysis(149, new DateTime(2002, 3, 16));
+        Adapter().Apply(Linked(), Store(0.92m));
+        var more = Store(0.92m);
+        more.Add(new DailyBar(new DateOnly(2004, 1, 2), null, 500, 490, null, null));
+        Adapter().Apply(Linked(), more);
+        Assert.Equal(1, _db.AnalysisUpdates);
+    }
+
+    [Fact]
+    public void A_later_split_resync_leaves_analyses_alone()
+    {
+        AddBarclays();
+        AddAnalysis(149, new DateTime(2002, 3, 16));
+        Adapter().Apply(Linked(), Store(0.92m));
+        Adapter().Apply(Linked(), Store(0.92m * 0.5m));   // Yahoo re-based the history after a split
+        Assert.Equal(503 * 0.92, AnchorPrice(149), 6);   // as IDS itself did after a split: the analysis stays
+        Assert.Equal(1, _db.AnalysisUpdates);
     }
 }

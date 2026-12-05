@@ -104,4 +104,19 @@ public class AnalysisStreamTests
     [Fact]
     public void Anchors_of_the_rare_untyped_kind_are_refused() =>
         Assert.Null(AnalysisStream.Rescale(Sample(anchorKind: 0).Stream, 0.8m));
+
+    [Theory]
+    [InlineData(24, 0.7963, 10, 191)]       // 24x1 → 191x10 (0.05% off)
+    [InlineData(1, 0.1668, 1000, 167)]     // a fixed 10 would give 2x10, 20% steeper
+    [InlineData(2, 0.1751, 100, 35)]
+    [InlineData(-1, 0.1904, 100, -19)]
+    [InlineData(1, 0.04, 100, 4)]          // never rounded to a flat line
+    [InlineData(0, 0.5, 10, 0)]            // a flat line stays flat
+    public void Angles_keep_their_slope_within_half_a_percent(int points, double ratio, int periods, int scaled)
+    {
+        var (s, at) = Sample();
+        BinaryPrimitives.WriteInt32LittleEndian(s.AsSpan(at["angle"] + 4), points);
+        var r = AnalysisStream.Rescale(s, (decimal)ratio)!;
+        Assert.Equal((periods, scaled), (I32(r, at["angle"]), I32(r, at["angle"] + 4)));
+    }
 }

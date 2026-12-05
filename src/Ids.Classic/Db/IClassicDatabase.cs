@@ -22,8 +22,9 @@ public interface IClassicDatabase : IDisposable
     /// <summary>The saved analyses of one instrument (Private.V20\Analysis.DB).</summary>
     IReadOnlyList<ClassicAnalysisRow> AnalysesFor(string market);
 
-    /// <summary>Replaces a saved analysis's stream (same length); nothing else in its row changes.</summary>
-    void UpdateAnalysis(ClassicAnalysisRow analysis, byte[] stream);
+    /// <summary>Replaces a saved analysis's stream (same length); nothing else in its row changes. False, and nothing
+    /// written, when the row no longer holds <c>analysis.Stream</c> (saved again in IDS Charting since it was read).</summary>
+    bool UpdateAnalysis(ClassicAnalysisRow analysis, byte[] stream);
 
     /// <summary>Registers a new instrument in History, &lt;CC&gt;_DATA, Category, ItemList and symbols.</summary>
     void InsertInstrument(ClassicHistoryRow history, ClassicDataRow data, ClassicCategoryRow category,

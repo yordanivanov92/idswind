@@ -33,10 +33,10 @@ public sealed class BackupOnFirstWrite(IClassicDatabase inner, Func<string> back
 
     public IReadOnlyList<ClassicAnalysisRow> AnalysesFor(string market) => inner.AnalysesFor(market);
 
-    public void UpdateAnalysis(ClassicAnalysisRow analysis, byte[] stream)
+    public bool UpdateAnalysis(ClassicAnalysisRow analysis, byte[] stream)
     {
         EnsureBackup();
-        inner.UpdateAnalysis(analysis, stream);
+        return inner.UpdateAnalysis(analysis, stream);
     }
 
     public void InsertInstrument(ClassicHistoryRow history, ClassicDataRow data, ClassicCategoryRow category,

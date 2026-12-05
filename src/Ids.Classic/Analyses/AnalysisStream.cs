@@ -9,8 +9,10 @@ namespace Ids.Classic.Analyses;
 /// </summary>
 public static class AnalysisStream
 {
-    /// <summary>Angles are stored as points per this many periods after rescaling (24x1 at 0.7963 → 191x10).</summary>
-    public const int AnglePeriods = 10;
+    /// <summary>After rescaling, an angle is stored as points per 10, 100, 1000 or 10000 times its periods: the first
+    /// that keeps its slope within <see cref="AngleTolerance"/> (24x1 at 0.7963 → 191x10; 1x1 at 0.1668 → 167x1000).</summary>
+    public static readonly int[] AngleMultipliers = [10, 100, 1000, 10000];
+    public const double AngleTolerance = 0.005;
 
     private const int Prefix = 15;   // tag, 00, three style bytes, end-date double, two bytes
     private static readonly Dictionary<byte, int> AfterPrefix = new()
@@ -44,8 +46,9 @@ public static class AnalysisStream
             {
                 int periods = BinaryPrimitives.ReadInt32LittleEndian(span[at..]);
                 int points = BinaryPrimitives.ReadInt32LittleEndian(span[(at + 4)..]);
-                BinaryPrimitives.WriteInt32LittleEndian(span[at..], checked(periods * AnglePeriods));
-                BinaryPrimitives.WriteInt32LittleEndian(span[(at + 4)..], checked((int)Math.Round(points * r * AnglePeriods, MidpointRounding.AwayFromZero)));
+                var (k, scaled) = Angle(points, r);
+                BinaryPrimitives.WriteInt32LittleEndian(span[at..], checked(periods * k));
+                BinaryPrimitives.WriteInt32LittleEndian(span[(at + 4)..], scaled);
             }
             return result;
         }
@@ -53,6 +56,18 @@ public static class AnalysisStream
         {
             return null;
         }
+    }
+
+    private static (int Multiplier, int Points) Angle(int points, double r)
+    {
+        if (points == 0) return (AngleMultipliers[0], 0);
+        foreach (var k in AngleMultipliers)
+        {
+            double exact = points * r * k;
+            int rounded = checked((int)Math.Round(exact, MidpointRounding.AwayFromZero));
+            if (rounded != 0 && Math.Abs(rounded - exact) <= Math.Abs(exact) * AngleTolerance) return (k, rounded);
+        }
+        throw new OverflowException("angle cannot be kept within tolerance");   // refused: the analysis is left alone
     }
 
     /// <summary>The offsets of every price double and of every angle's (periods, points) pair.</summary>

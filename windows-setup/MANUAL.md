@@ -156,12 +156,15 @@ are adjusted the same way during the first update, so the drawings stay on the b
 
 - anchor points, retracements and notes move with the prices;
 - each Gann angle keeps its exact slope against the bars. Its label then shows the adjusted
-  points per 10 periods: for example, a 24x1 angle on a share whose prices were multiplied by
-  0.796 now reads **191x10**;
+  points per 10 periods (or per 100 or 1000, where that is needed to keep the slope exact):
+  for example, a 24x1 angle on a share whose prices were multiplied by 0.796 now reads
+  **191x10**;
 - time cycles, percentage lines and the text of notes are not changed. A note that quotes a
   price keeps the old figure.
 
-Only analyses saved before October 2003 are adjusted, and a backup is made first.
+Only analyses saved before October 2003 are adjusted, once, and a backup is made first. An
+analysis you save in IDS Charting while the update runs is left as you saved it. If a share is
+split again in future, its analyses are not moved, as IDS itself did not move them.
 
 ### Adding or removing ETFs
 

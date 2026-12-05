@@ -107,8 +107,25 @@ it quotes a price.
   - a run interrupted between the analyses and the prices never rescales one twice;
   - original analyses put back by "start again" are rescaled again.
 - `IdsTool analyses-check <IDS folder>` reports what the first update will do. On the client's
-  data: 627 analyses, 623 decode completely, and 59 on 47 instruments will be rescaled, with
-  none left out.
+  data: 627 analyses with a key, of which 623 decode under the C# reader. The 4 others use the
+  `cc 00 00 00` anchors that the C# reader refuses; the Python survey above counted 629 rows,
+  including two without a key. 59 analyses on 47 instruments will be rescaled, with none left
+  out.
+
+**Decisions after review:**
+
+- **Angles.** An angle keeps its slope within 0.5% against the rescaled bars. Its periods are
+  multiplied by 10, 100, 1000 or 10000, whichever is first exact enough: 24x1 at 0.7963 gives
+  191x10, and 1x1 at 0.1668 gives 167x1000. An angle that cannot be kept leaves the whole
+  analysis untouched.
+- **Only at the first join.** The rescale runs only while the instrument's History row is still
+  IDS's original (Updated ≤ 3 Oct 2003). A later split, when Yahoo re-bases the history, scales
+  the prices but leaves analyses alone, as IDS itself did after a split. This avoids mixing
+  analyses saved before and after the update.
+- **Record first.** The store record is written before the analysis, so a stop between the two
+  never rescales one twice.
+- **The client's save wins.** The BDE write locks the row and reads it again. If IDS Charting
+  saved the analysis since the session read it, nothing is written and the log says so.
 - On the bench, the test analysis opened in IDS Charting as it was originally drawn: anchors on
   their highs and lows, the 24x1 angle (now 191x10) through the same low, and the same view
   dates.

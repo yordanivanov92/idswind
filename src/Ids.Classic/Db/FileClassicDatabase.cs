@@ -85,7 +85,7 @@ public sealed class FileClassicDatabase(string idsRoot) : IClassicDatabase
         if (i >= 0) _analyses[i] = _analyses[i] with { Stream = stream };
     }
 
-    public void UpdateAnalysis(ClassicAnalysisRow analysis, byte[] stream) =>
+    public bool UpdateAnalysis(ClassicAnalysisRow analysis, byte[] stream) =>
         throw new NotSupportedException("FileClassicDatabase is read-only; write through BdeClassicDatabase.");
 
     public void UpdatePrices(ClassicHistoryRow history, ClassicDataRow data) =>

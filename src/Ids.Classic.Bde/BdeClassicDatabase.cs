@@ -94,16 +94,20 @@ public sealed class BdeClassicDatabase : IClassicDatabase
 
     /// <summary>Only the stream changes: Modified, title and description stay, so the client's analysis list looks
     /// as before.</summary>
-    public void UpdateAnalysis(ClassicAnalysisRow analysis, byte[] stream)
+    public bool UpdateAnalysis(ClassicAnalysisRow analysis, byte[] stream)
     {
         using (var t = Open(ClassicPaths.Private(Root, "Analysis.DB")))
         {
             if (!t.SeekForUpdate(("Window No.", analysis.WindowNo), ("Folder Key", analysis.FolderKey)))
                 throw new InvalidOperationException($"saved analysis {analysis.WindowNo} not in {t.Path}");
+            // locked and read again: if IDS Charting saved it since the session read it, the client's save wins
+            if (t.GetBlob("Analysis Stream") is not { } now || !now.AsSpan().SequenceEqual(analysis.Stream))
+                return false;   // closing the table releases the lock
             t.PutBlob("Analysis Stream", stream, existing: true);
             t.Modify();
         }
         _snapshot.ApplyAnalysis(analysis, stream);
+        return true;
     }
 
     public void InsertInstrument(ClassicHistoryRow history, ClassicDataRow data, ClassicCategoryRow category,
