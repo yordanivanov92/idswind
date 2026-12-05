@@ -40,8 +40,8 @@ and answers its requests for today's prices.
 ## 2. Installing
 
 1. **Sign in as the person who uses IDS Charting.**
-2. **Double-click `IDS Setup.exe`.** (Not *Run as administrator*: the settings go to the account
-   that starts it.) A window shows what it sets up:
+2. **Double-click `IDS Setup.exe`.** (Not *Run as administrator*: if Windows then runs it as
+   another account, setup says so and asks you to double-click it instead.) A window shows what it sets up:
    - IDS Charting in `C:\IDSWin`. If IDS Charting is already there, it is kept as it is, with
      its data;
    - the database engine IDS Charting needs;

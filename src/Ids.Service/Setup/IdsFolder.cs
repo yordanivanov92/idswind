@@ -51,27 +51,56 @@ public static class IdsFolder
         if (Inspect(folder) != IdsFolderState.Ids) throw new InvalidOperationException($"{folder} does not hold IDS Charting");
         var backup = BackupService.CreateZip(folder, backupsDir, now: now);
         using var archive = new ZipArchive(zip, ZipArchiveMode.Read, leaveOpen: true);
-        foreach (var name in DataFolders)
+        // Unpack both data folders first; only when both are complete are they swapped in, so a broken copy or a
+        // failed unpack never leaves original Shared next to the client's Private.V20.
+        var staged = new List<(string Target, string Temp)>();
+        try
         {
-            var target = ClassicPaths.Resolve(folder, name);     // the existing folder, whatever its case
-            var temp = target + Unpacking;
-            if (Directory.Exists(temp)) Directory.Delete(temp, true);
-            Directory.CreateDirectory(temp);
-            var entries = archive.Entries.Where(e => e.FullName.Replace('\\', '/') is var n
-                && n.StartsWith(name + "/", StringComparison.OrdinalIgnoreCase) && !n.EndsWith('/')).ToList();
-            if (entries.Count == 0) throw new InvalidDataException($"the carried IDS folder has no {name}");
-            foreach (var e in entries)
+            foreach (var name in DataFolders)
             {
-                var dest = Path.Combine(temp, e.FullName.Replace('\\', '/')[(name.Length + 1)..]);
-                Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
-                e.ExtractToFile(dest);
+                var target = ClassicPaths.Resolve(folder, name);     // the existing folder, whatever its case
+                var temp = target + Unpacking;
+                if (Directory.Exists(temp)) Directory.Delete(temp, true);
+                staged.Add((target, temp));
+                var entries = archive.Entries.Where(e => e.FullName.Replace('\\', '/') is var n
+                    && n.StartsWith(name + "/", StringComparison.OrdinalIgnoreCase) && !n.EndsWith('/')).ToList();
+                if (entries.Count == 0) throw new InvalidDataException($"the carried IDS folder has no {name}");
+                Directory.CreateDirectory(temp);
+                foreach (var e in entries)
+                {
+                    var dest = Path.Combine(temp, e.FullName.Replace('\\', '/')[(name.Length + 1)..]);
+                    Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
+                    e.ExtractToFile(dest);
+                }
             }
-            var old = target + ".old";
-            if (Directory.Exists(old)) Directory.Delete(old, true);
-            if (Directory.Exists(target)) Directory.Move(target, old);
-            Directory.Move(temp, target);
-            if (Directory.Exists(old)) Directory.Delete(old, true);
         }
+        catch
+        {
+            foreach (var (_, temp) in staged) if (Directory.Exists(temp)) Directory.Delete(temp, true);
+            throw;
+        }
+        // The swap: the old folders are moved aside (put back if one cannot be, e.g. IDS Charting has it open), then
+        // the new ones moved in; the old ones are deleted last.
+        var aside = new List<string>();
+        try
+        {
+            foreach (var (target, _) in staged)
+            {
+                if (Directory.Exists(target + ".old")) Directory.Delete(target + ".old", true);
+                if (!Directory.Exists(target)) continue;
+                Directory.Move(target, target + ".old");
+                aside.Add(target);
+            }
+        }
+        catch
+        {
+            foreach (var target in aside) Directory.Move(target + ".old", target);
+            foreach (var (_, temp) in staged) if (Directory.Exists(temp)) Directory.Delete(temp, true);
+            throw;
+        }
+        foreach (var (target, temp) in staged) Directory.Move(temp, target);
+        foreach (var (target, _) in staged)
+            if (Directory.Exists(target + ".old")) Directory.Delete(target + ".old", true);
         return backup;
     }
 }

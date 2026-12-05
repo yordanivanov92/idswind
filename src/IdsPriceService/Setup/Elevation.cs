@@ -37,6 +37,11 @@ internal static class Elevation
         {
             return null;
         }
+        catch (Win32Exception e)   // e.g. started from a network drive the administrator account cannot see
+        {
+            return [$"Windows could not start the part of setup that needs administrator rights ({e.Message}). " +
+                "Copy IDS Setup.exe to this PC (for example to Downloads) and run it from there."];
+        }
         return File.Exists(result)
             ? File.ReadAllLines(result).Where(l => l.Length > 0).ToList()
             : ["The part of setup that needs administrator rights did not finish. Please press Install again."];

@@ -22,7 +22,7 @@ internal sealed class UserSetup(ILogger log) : IInstallSteps
     {
         Directory.CreateDirectory(p.ProgramFolder);
         if (!string.Equals(Path.GetFullPath(sourceExe), Path.GetFullPath(p.Exe), StringComparison.OrdinalIgnoreCase))
-            File.Copy(sourceExe, p.Exe, overwrite: true);
+            SetupReport.ReplaceFile(sourceExe, p.Exe);   // through a .new copy: never a half-copied program
         DeleteFileW(p.Exe + ":Zone.Identifier");   // the "downloaded from the internet" mark: no warning at every start
     }
 

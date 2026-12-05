@@ -132,6 +132,16 @@ public sealed class MachineSetupTests : IDisposable
     }
 
     [Fact]
+    public void Installed_bde_without_a_config_file_entry_gives_the_bde_administrator_instruction()
+    {
+        Directory.CreateDirectory(_paths.BdeFolder);
+        File.WriteAllText(Path.Combine(_paths.BdeFolder, "IDAPI32.DLL"), "theirs");
+        MachineSetup.Open(_hklm, MachineSetup.EngineKey, create: true)!.SetValue("DLLPATH", _paths.BdeFolder);
+        var problems = MachineSetup.Run(_paths, _hklm, IdsZip(), null, Register, _granted.Add, NullLogger.Instance);
+        Assert.Contains(MachineSetup.SetNetDirByHand, problems);
+    }
+
+    [Fact]
     public void A_copy_without_ids_says_so()
     {
         var problems = MachineSetup.Run(_paths, _hklm, null, Bde(), Register, _granted.Add, NullLogger.Instance);

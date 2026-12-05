@@ -79,6 +79,20 @@ public sealed class IdsFolderTests : IDisposable
     }
 
     [Fact]
+    public void Start_again_with_a_broken_carried_copy_changes_nothing()
+    {
+        IdsFolder.Unpack(Zip(), Ids);
+        File.WriteAllText(Path.Combine(Ids, "Shared", "a.DB"), "changed a");
+        var broken = new MemoryStream();
+        using (var zip = new ZipArchive(broken, ZipArchiveMode.Create, leaveOpen: true))
+            using (var w = new StreamWriter(zip.CreateEntry("Shared/a.DB").Open())) w.Write("original a");   // no Private.V20
+        broken.Position = 0;
+        Assert.Throws<InvalidDataException>(() => IdsFolder.StartAgain(broken, Ids, Backups, DateTimeOffset.Now));
+        Assert.Equal("changed a", File.ReadAllText(Path.Combine(Ids, "Shared", "a.DB")));
+        Assert.Empty(Directory.EnumerateDirectories(Ids, "*.unpacking"));
+    }
+
+    [Fact]
     public void Start_again_backs_up_and_replaces_only_the_data_folders()
     {
         IdsFolder.Unpack(Zip(), Ids);

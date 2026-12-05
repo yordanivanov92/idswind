@@ -106,7 +106,7 @@ public static class MachineSetup
             }
             else problems.Add(SetNetDirByHand);
         }
-        else if (bde is not null) problems.Add(SetNetDirByHand);
+        else if (InstalledBde(hklm32) is not null) problems.Add(SetNetDirByHand);   // BDE there, but no config file named
 
         var init = Open(hklm32, SystemInitKey, create: true)!;
         foreach (var (name, value) in SharedMemory) init.SetValue(name, value);

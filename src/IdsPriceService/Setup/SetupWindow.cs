@@ -1,5 +1,5 @@
 using System.Diagnostics;
-using System.Security.Principal;
+using System.Runtime.InteropServices;
 using Ids.Service;
 using Ids.Service.Setup;
 using Microsoft.Extensions.Logging;
@@ -16,6 +16,7 @@ internal sealed class SetupWindow : Form
     private readonly Label _ids = Line(), _bde = Line(), _service = Line(), _note = new() { AutoSize = false, Width = 520, Height = 90 };
     private readonly Button _install = new() { AutoSize = true }, _startAgain = new() { Text = "Start again from the original IDS data", AutoSize = true },
         _close = new() { Text = "Close", AutoSize = true };
+    private bool _busy, _wrongAccount;
     private readonly LinkLabel _manual = new() { Text = "How to use it", AutoSize = true };
 
     public SetupWindow(LaunchMode mode, ServicePaths paths, ServiceSettings settings, ILogger log, Version? installed)
@@ -65,7 +66,16 @@ internal sealed class SetupWindow : Form
         AcceptButton = mode == LaunchMode.NewerInstalled ? _close : _install;
         CancelButton = _close;
         Shown += (_, _) => ActiveControl = mode == LaunchMode.NewerInstalled ? _close : _install;
-        if (mode != LaunchMode.NewerInstalled) ShowPlan();
+        FormClosing += (_, e) => { if (_busy) e.Cancel = true; };   // never stop half way through copying the program
+        if (mode != LaunchMode.NewerInstalled)
+        {
+            try { ShowPlan(); }
+            catch (Exception e)
+            {
+                _log.LogError(e, "Setup: cannot look at this computer");
+                _note.Text = $"Setup cannot look at this computer: {e.Message}";
+            }
+        }
     }
 
     private static Label Line() => new() { AutoSize = true, Margin = new Padding(8, 2, 0, 2) };
@@ -83,8 +93,14 @@ internal sealed class SetupWindow : Form
         var needs = Needs();
         var notes = new List<string>();
         if (needs.Count > 0) notes.Add("Windows will ask once for permission to change the computer.");
-        if (IsElevated()) notes.Add($"IDS Setup is running as administrator: the settings go to the Windows account \"{Environment.UserName}\". " +
-            "If that is not the account that uses IDS Charting, close this and double-click IDS Setup instead.");
+        if (!SetupReport.SameAccount(Environment.UserName, SessionUser()))
+        {
+            // "Run as administrator" with another account's password: everything would go to that account.
+            notes.Add($"IDS Setup is running as \"{Environment.UserName}\", not as the account signed in to Windows. " +
+                "Close this and double-click IDS Setup instead (not Run as administrator).");
+            _install.Enabled = _startAgain.Enabled = false;
+            _wrongAccount = true;
+        }
         if (MachineSetup.IdsRunning()) notes.Add("Close IDS Charting first.");
         _note.Text = string.Join("\n", notes);
     }
@@ -105,6 +121,16 @@ internal sealed class SetupWindow : Form
 
     private async Task InstallAsync()
     {
+        try { await InstallStepsAsync(); }
+        catch (Exception e)
+        {
+            _log.LogError(e, "Setup stopped");
+            Done(false, $"Setup stopped: {e.Message}\nPress {_install.Text} to try again, or send the logs in {_paths.Logs}.");
+        }
+    }
+
+    private async Task InstallStepsAsync()
+    {
         if (MachineSetup.IdsRunning())
         {
             _note.Text = "Close IDS Charting first, then press " + _install.Text + " again.";
@@ -112,6 +138,7 @@ internal sealed class SetupWindow : Form
         }
         SetBusy(true);
         _note.Text = "Setting up…";
+        IReadOnlyList<string> machineProblems = [];
         var needs = Needs();
         if (needs.Contains(MachineNeed.IdsForeign))
         {
@@ -136,7 +163,7 @@ internal sealed class SetupWindow : Form
                 Done(false, string.Join("\n", machine));
                 return;
             }
-            if (machine.Count > 0) _note.Text = string.Join("\n", machine);
+            machineProblems = machine;
         }
         else
         {
@@ -146,10 +173,7 @@ internal sealed class SetupWindow : Form
 
         var user = await Task.Run(() => InstallSteps.Run(new UserSetup(_log), Environment.ProcessPath!, InstallPaths.Default, _settings, _log));
         _service.Text = (user.Count == 0 ? "√ " : "× ") + "IDS Price Service, which keeps the charts up to date";
-        var problems = new List<string>();
-        if (Needs().Any(n => n != MachineNeed.PriceHelper))
-            problems.Add("Some settings of the computer are still missing: run IDS Setup again and press Repair.");
-        problems.AddRange(user);
+        var problems = SetupReport.Final(machineProblems, Needs(), user);
         Done(problems.Count == 0, problems.Count == 0
             ? "Done. The first price update is running (10–20 minutes). Keep IDS Charting closed until the dot by the clock turns green."
             : string.Join("\n", problems));
@@ -189,7 +213,8 @@ internal sealed class SetupWindow : Form
         catch (Exception e)
         {
             _log.LogError(e, "Start again from the original IDS data failed");
-            Done(false, $"Putting the original data back did not finish: {e.Message}");
+            Done(false, $"Putting the original data back did not finish: {e.Message}\nNothing was changed if the message says so; your data is also in the backups folder.");
+            try { new UserSetup(_log).StartApp(InstallPaths.Default); } catch (Exception) { }
         }
     }
 
@@ -203,7 +228,9 @@ internal sealed class SetupWindow : Form
 
     private void SetBusy(bool busy)
     {
-        _install.Enabled = _startAgain.Enabled = _close.Enabled = !busy;
+        _busy = busy;
+        _install.Enabled = _startAgain.Enabled = !busy && !_wrongAccount;
+        _close.Enabled = !busy;
         UseWaitCursor = busy;
     }
 
@@ -218,9 +245,21 @@ internal sealed class SetupWindow : Form
         catch (Exception e) { _note.Text = $"The manual could not be opened: {e.Message}"; }
     }
 
-    private static bool IsElevated()
+    /// <summary>The user signed in to this Windows session (null if Windows does not say).</summary>
+    private static string? SessionUser()
     {
-        using var id = WindowsIdentity.GetCurrent();
-        return new WindowsPrincipal(id).IsInRole(WindowsBuiltInRole.Administrator);
+        try
+        {
+            if (!WTSQuerySessionInformationW(IntPtr.Zero, -1, 5 /* WTSUserName */, out var buffer, out _)) return null;
+            try { return Marshal.PtrToStringUni(buffer) is { Length: > 0 } name ? name : null; }
+            finally { WTSFreeMemory(buffer); }
+        }
+        catch (Exception e) when (e is DllNotFoundException or EntryPointNotFoundException) { return null; }
     }
+
+    [DllImport("wtsapi32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
+    private static extern bool WTSQuerySessionInformationW(IntPtr server, int sessionId, int infoClass, out IntPtr buffer, out int bytes);
+
+    [DllImport("wtsapi32.dll")]
+    private static extern void WTSFreeMemory(IntPtr memory);
 }
