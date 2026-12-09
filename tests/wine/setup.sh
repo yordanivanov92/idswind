@@ -45,7 +45,7 @@ click() {
   eval "$(xdotool getwindowgeometry --shell "$1")"
   xdotool mousemove $((X + $2)) $((Y + $3)) click 1
 }
-log() { cat "$DATA/logs/ids-price-service-$(date +%Y%m%d).log" 2>/dev/null; }
+log() { cat "$DATA/logs/ids-price-service-$(date +%Y%m%d).log" 2>/dev/null || true; }   # no log yet today: empty
 
 echo "== 1. clean PC"
 wineserver -k 2>/dev/null || true; sleep 1
