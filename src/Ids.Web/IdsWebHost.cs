@@ -29,7 +29,8 @@ public static class IdsWebHost
 
         var store = new StoreAccess(o.StorePath);
         var ids = o.Classic is not null ? new ClassicAccess(o.Classic) : o.IdsFolder is { } folder ? new ClassicAccess(folder) : null;
-        app.Lifetime.ApplicationStopped.Register(() => { store.Dispose(); ids?.Dispose(); });
+        var drawings = new DrawingsStore(o.DrawingsPath ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(o.StorePath))!, "drawings.db"));
+        app.Lifetime.ApplicationStopped.Register(() => { store.Dispose(); ids?.Dispose(); drawings.Dispose(); });
 
         var files = new ManifestEmbeddedFileProvider(typeof(IdsWebHost).Assembly, "wwwroot");
         app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
@@ -68,6 +69,41 @@ public static class IdsWebHost
                 .ToList());
         }));
 
+        app.MapGet("/api/drawings/{symbol}", (string symbol) =>
+            store.Use(s => Find(s, symbol)) is null ? Results.NotFound() : Results.Text(drawings.Get(symbol), "application/json"));
+
+        app.MapPut("/api/drawings/{symbol}", async (string symbol, HttpRequest request) =>
+        {
+            if (store.Use(s => Find(s, symbol)) is null) return Results.NotFound();
+            if (request.ContentLength > DrawingsStore.MaxBytes) return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+            using var reader = new StreamReader(request.Body, System.Text.Encoding.UTF8);
+            var buffer = new char[DrawingsStore.MaxBytes + 1];
+            int read = 0, n;
+            while (read < buffer.Length && (n = await reader.ReadAsync(buffer.AsMemory(read))) > 0) read += n;
+            if (read > DrawingsStore.MaxBytes) return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
+            var json = new string(buffer, 0, read);
+            try
+            {
+                using var doc = System.Text.Json.JsonDocument.Parse(json);
+                if (doc.RootElement.ValueKind != System.Text.Json.JsonValueKind.Array) return Results.BadRequest("a list of drawings is expected");
+            }
+            catch (System.Text.Json.JsonException) { return Results.BadRequest("not JSON"); }
+            drawings.Put(symbol, json);
+            return Results.NoContent();
+        });
+
+        app.MapGet("/api/today/{symbol}", async (string symbol, CancellationToken token) =>
+        {
+            if (store.Use(s => Find(s, symbol)) is not { } i) return Results.NotFound();
+            if (o.LiveQuote is null) return Results.NoContent();
+            Quote? q;
+            try { q = await o.LiveQuote(i.Symbol, token); }
+            catch (Exception e) when (e is not OperationCanceledException) { return Results.NoContent(); }
+            var today = Ids.Core.Time.LondonCalendar.ToLondonDate(DateTimeOffset.UtcNow);
+            if (q is null || Ids.Core.Time.LondonCalendar.ToLondonDate(q.Time) != today) return Results.NoContent();
+            return Results.Ok(new TodayBar(today, q.DayOpen, q.DayHigh, q.DayLow, q.Last, q.PreviousClose, q.Volume, q.Time));
+        });
+
         await app.StartAsync(ct);
         return app;
     }
@@ -77,6 +113,9 @@ public static class IdsWebHost
 
     /// <summary>A saved IDS analysis; <c>Drawing</c> is null when it cannot be decoded (shown as "cannot be shown").</summary>
     public sealed record AnalysisItem(int Window, string? Folder, string? Title, string? Description, DateOnly? Saved, AnalysisDrawing? Drawing);
+
+    /// <summary>Today's bar from the live quote (about 15 minutes delayed).</summary>
+    public sealed record TodayBar(DateOnly Date, decimal? Open, decimal High, decimal Low, decimal Close, decimal? PreviousClose, long? Volume, DateTimeOffset Time);
 
     public sealed record InstrumentInfo(string Symbol, string Name, string Kind, string Currency, string? IdsKey, DateOnly? First, DateOnly? Last);
 }
