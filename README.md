@@ -28,7 +28,7 @@ everyday use, the data and troubleshooting.
   by name in the program.
 - **Runs as a tray app** (a coloured dot by the clock), with *Update now*, *Self-test*,
   *Export logs* and an editable ETF list.
-- **IDS Charts (phase B, milestone 1).** A modern charting page that IDS Price Service serves
+- **IDS Charts (phase B, milestones 1 and 2).** A modern charting page that IDS Price Service serves
   on `127.0.0.1:18732`, opened with *Open charts* or a double-click on the dot.
   - Lightweight Charts, with day, week and month views.
   - History back to IDS's first year for the instruments IDS had.
@@ -36,7 +36,12 @@ everyday use, the data and troubleshooting.
   - The client's saved Gann analyses, drawn read-only from the decoded streams.
   - Gann tools: angle fans, eighths and thirds retracements, and time cycles, saved per
     instrument.
-  - Design: [`2026-12-09-modern-app-design.md`](docs/superpowers/specs/2026-12-09-modern-app-design.md).
+  - A market overview (IDS's *General Summaries*): changes over a day to a year, 52-week range,
+    RSI, averages and volume, sortable and filtered by group (Indices, FTSE 100, FTSE 250, ETFs).
+  - Compare with another instrument, and relative strength (IDS's *Comparative* and *Relative*).
+  - Save picture (PNG) and print, black on white.
+  - Design: [`2026-12-09-modern-app-design.md`](docs/superpowers/specs/2026-12-09-modern-app-design.md),
+    [milestone 2](docs/superpowers/specs/2026-12-09-modern-app-m2-design.md).
 
 ## The data
 
@@ -132,7 +137,7 @@ The full steps are in the [user manual](windows-setup/MANUAL.md). In short: doub
 | `src/Ids.Bridge` | The Price Tails server, the live-quote cache, and the switch that ticks *Enable DCOM Price Server* |
 | `src/Ids.Service` | Scheduler, status rules, settings, autostart, logs, self-test, and setup's logic (`Setup/`) |
 | `src/IdsPriceService` | The one program: setup window, elevation, uninstall and the tray app (WinForms, x86) |
-| `src/Ids.Web` | IDS Charts: the HTTP API (instruments, bars, saved analyses, drawings, today) and the page (`wwwroot`, ES modules, vendored Lightweight Charts 5.3, Apache-2.0) |
+| `src/Ids.Web` | IDS Charts: the HTTP API (instruments, bars, market summary, saved analyses, drawings, today) and the page (`wwwroot`, ES modules, vendored Lightweight Charts 5.3, Apache-2.0) |
 | `src/IdsTool` | Command-line tool for development: `sync`, `build-mapping`, `bridge`, `series`, `rebuild-check`, `analyses-check`, `bde-smoke`… |
 | `config/mapping.csv` | Yahoo symbol → IDS instrument |
 | `windows-setup/` | The user manual (also built into the program) and the Windows 10/11 test checklist |
@@ -176,7 +181,9 @@ These scripts need the client's files under `.local/`, which git ignores.
 - [One-file setup design](docs/superpowers/specs/2026-12-05-single-file-setup-design.md) and
   [plan](docs/superpowers/plans/2026-12-05-single-file-setup.md)
 - [IDS Charts design](docs/superpowers/specs/2026-12-09-modern-app-design.md) and
-  [milestone 1 plan](docs/superpowers/plans/2026-12-09-modern-app-m1.md)
+  [milestone 1 plan](docs/superpowers/plans/2026-12-09-modern-app-m1.md);
+  [milestone 2 design](docs/superpowers/specs/2026-12-09-modern-app-m2-design.md) and
+  [plan](docs/superpowers/plans/2026-12-09-modern-app-m2.md)
 - Spikes:
   - [S1 classic price format](docs/spikes/S1-classic-format.md)
   - [S2 BDE writes](docs/spikes/S2-bde-writes.md)

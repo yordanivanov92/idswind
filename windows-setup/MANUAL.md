@@ -177,8 +177,20 @@ runs on your own PC: nothing goes over the internet, and it works only while IDS
 (the dot) is running. Open it with **Open charts** in the dot's menu, by double-clicking the dot,
 or with **IDS Charts** in the Start menu.
 
-- **Instruments:** the list on the left has the indices, the shares and the ETFs. Type part of a
-  name or symbol in the box at the top.
+- **Instruments:** the list on the left is in groups: *Indices*, *FTSE 100*, *FTSE 250*, *ETFs*,
+  and *Other* (shares no longer in either index). Type part of a name or symbol in the box at the
+  top.
+- **Overview** (the tab at the top left): one line per instrument, like IDS Charting's *General
+  Summaries*. It shows:
+  - the last close and its date (in grey if a newer close has not arrived yet);
+  - the change over a day, a week, a month, the year to date and a year, green up and red down;
+  - the 52-week high and low, and how far below the high it is;
+  - RSI (in bold at 70 and over, or 30 and under);
+  - where the close is against its 50-day and 200-day averages;
+  - the last day's volume against its 20-day average (1.00× is normal).
+
+  Click a heading to sort by it (again to turn it round), choose a group with the buttons, or type
+  in the box at the top to find a name. Click a line to open its chart.
 - **Charts:**
   - **Day**, **Week** or **Month**;
   - **Candles**, **Bars**, or **High–low** bars as IDS Charting draws them;
@@ -194,6 +206,15 @@ or with **IDS Charts** in the Start menu.
   - Bollinger bands, IDS Charting's *Average* with *Deviation*;
   - volume;
   - RSI and MACD, in their own panes underneath.
+- **Compare with** (box at the top, like IDS Charting's *Comparative* chart): choose another
+  instrument, e.g. the FTSE 100 Index. It is drawn as a gold line, starting from the same price
+  as the chart at the first bar on screen, so you can see which did better from there. Move the
+  chart and it starts again from the new first bar. Tick **Relative strength** (IDS Charting's
+  *Relative* chart) for a pane underneath with the ratio of the two: rising means the chart's
+  instrument is doing better. **×** stops comparing.
+- **Save picture** and **Print** (top right of the chart): a picture (PNG, in your Downloads) or a
+  print of the chart as it is on screen, with its name, period and last price. Both are black on
+  white, even when Windows is in dark mode.
 - **Your saved IDS analyses** are listed at the bottom left. Tick one to draw it on the chart, with
   its anchor points, angles, percentage lines, retracements and notes. They are drawn from the
   same saved analyses as in IDS Charting, and are not changed. Time cycles are drawn dashed: their
