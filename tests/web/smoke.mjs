@@ -1,0 +1,87 @@
+// End-to-end check of IDS Charts in a real browser (Playwright, pre-installed).
+// Usage: node tests/web/smoke.mjs <url> <out folder> [search text]
+//   e.g. after `IdsTool web --store <copy of prices.db> --ids <IDS folder>`:
+//        node tests/web/smoke.mjs http://127.0.0.1:18732 /tmp/shots Prud
+// Checks: the page starts without errors; search opens an instrument; Week and the RSI/MACD panes render;
+// a Gann fan drawn on a low and a retracement are saved and come back after a reload. Screenshots for review.
+import { createRequire } from 'node:module';
+import { execSync } from 'node:child_process';
+const require = createRequire(import.meta.url);
+const { chromium } = require(require.resolve('playwright', { paths: [execSync('npm root -g').toString().trim()] }));
+
+const [url = 'http://127.0.0.1:18732', out = '.', search = 'FTSE 100'] = process.argv.slice(2);
+const fail = (m) => { console.error('FAIL: ' + m); process.exit(1); };
+
+const browser = await chromium.launch();
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const errors = [];
+page.on('pageerror', (e) => errors.push(e.message));
+page.on('console', (m) => { if (m.type() === 'error') errors.push(m.text()); });
+await page.goto(url);
+await page.evaluate(() => localStorage.clear());
+await page.reload();
+await page.waitForSelector('#instruments li.item');
+
+await page.fill('#search', search);
+await page.click('#instruments li.item');
+await page.waitForFunction(() => window.idsCharts.view !== null);
+const name = await page.textContent('#name');
+console.log('opened', name);
+
+// start clean for this instrument
+await page.evaluate(async () => {
+  const s = document.querySelector('#symbol').textContent;
+  await fetch(`/api/drawings/${encodeURIComponent(s)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '[]' });
+});
+await page.reload();
+await page.waitForFunction(() => window.idsCharts.view !== null);
+
+await page.click('[data-period=week]');
+await page.click('#indicators summary');
+await page.check('[data-ind=rsi]');
+await page.check('[data-ind=macd]');
+await page.click('#indicators summary');
+await page.waitForTimeout(800);
+await page.screenshot({ path: `${out}/smoke-1-week-rsi-macd.png` });
+const panes = await page.evaluate(() => window.idsCharts.view.chart.panes().length);
+if (panes !== 3) fail(`expected 3 panes (price, RSI, MACD), got ${panes}`);
+
+/** Page coordinates of bar i's low (or high). */
+const barPoint = (i, side) => page.evaluate(({ i, side }) => {
+  const v = window.idsCharts.view, r = document.querySelector('#chart').getBoundingClientRect();
+  const bar = v.data[i];
+  return { x: r.left + v.chart.timeScale().logicalToCoordinate(i), y: r.top + v.main.priceToCoordinate(side === 'low' ? bar.low : bar.high) };
+}, { i, side });
+
+// the lowest low among the last 40 weekly bars
+const low = await page.evaluate(() => {
+  const d = window.idsCharts.view.data;
+  let best = d.length - 40;
+  for (let i = d.length - 40; i < d.length; i++) if (d[i].low < d[best].low) best = i;
+  return best;
+});
+await page.click('[data-tool=fan]');
+const p = await barPoint(low, 'low');
+await page.mouse.click(p.x, p.y);
+await page.waitForTimeout(700);   // the chart takes two clicks within about half a second as a double-click
+await page.click('[data-tool=retrace]');
+const n = await page.evaluate(() => window.idsCharts.view.data.length);
+const a = await barPoint(low - 10, 'high'), b = await barPoint(low, 'low');   // a fall into the low: two different bars
+await page.mouse.click(a.x, a.y);
+await page.waitForTimeout(700);
+await page.mouse.click(b.x, b.y);
+await page.waitForTimeout(500);
+await page.screenshot({ path: `${out}/smoke-2-fan-retrace.png` });
+
+await page.reload();
+await page.waitForFunction(() => window.idsCharts.view !== null);
+await page.waitForTimeout(500);
+const drawings = await page.evaluate(() => window.idsCharts.drawings.map((d) => d.type));
+if (JSON.stringify(drawings) !== JSON.stringify(['fan', 'retrace'])) fail(`drawings after reload: ${JSON.stringify(drawings)}`);
+const fan = await page.evaluate(() => window.idsCharts.drawings[0]);
+if (fan.dir !== 1) fail('a fan drawn on a low should run upwards');
+await page.screenshot({ path: `${out}/smoke-3-after-reload.png` });
+
+if (errors.length) fail('page errors: ' + errors.join(' | '));
+await browser.close();
+console.log('PASS');

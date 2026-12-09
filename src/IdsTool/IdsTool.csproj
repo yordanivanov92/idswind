@@ -8,5 +8,6 @@
     <ProjectReference Include="..\Ids.Classic\Ids.Classic.csproj" />
     <ProjectReference Include="..\Ids.Classic.Bde\Ids.Classic.Bde.csproj" />
     <ProjectReference Include="..\Ids.Bridge\Ids.Bridge.csproj" />
+    <ProjectReference Include="..\Ids.Web\Ids.Web.csproj" />
   </ItemGroup>
 </Project>
