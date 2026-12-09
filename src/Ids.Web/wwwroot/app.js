@@ -2,6 +2,8 @@
 import { buildChart } from './chart.js';
 import { analysisShapes, drawingShapes } from './shapes.js';
 import { addBars, suggestScale } from './gann.js';
+import { alignCloses, compareLine, relativeStrength } from './compare.js';
+import { LineSeries, LineStyle } from './vendor/lightweight-charts.mjs';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -9,7 +11,7 @@ const UNITS = { day: 'day', week: 'week', month: 'month' };
 const KEY = 'ids-charts';
 
 const DEFAULTS = {
-  symbol: null, period: 'day', style: 'candles',
+  symbol: null, period: 'day', style: 'candles', compare: { symbol: null, rs: false },
   ind: { sma: { on: false, n: 30 }, ema: { on: false, n: 20 }, bollinger: { on: false, n: 20, k: 2 }, volume: { on: true }, rsi: { on: false, n: 14 }, macd: { on: false } },
 };
 /** Saved settings over the defaults, one indicator at a time, so a missing or broken setting falls back. */
@@ -23,12 +25,13 @@ function loadState() {
     period: ['day', 'week', 'month'].includes(saved.period) ? saved.period : 'day',
     style: ['candles', 'bars', 'hilo'].includes(saved.style) ? saved.style : 'candles',
     ind,
+    compare: { symbol: typeof saved.compare?.symbol === 'string' ? saved.compare.symbol : null, rs: saved.compare?.rs === true },
   };
 }
 const state = loadState();
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 
-let instruments = [], bars = [], view = null, drawings = [], analyses = [], tool = 'pointer', pending = null, liveTimer = null, today = null;
+let instruments = [], bars = [], compareBars = [], view = null, drawings = [], analyses = [], tool = 'pointer', pending = null, liveTimer = null, today = null;
 // Every load gets a number; an answer for an older load (the client clicked on meanwhile) is dropped, so one
 // instrument's prices or drawings never end up under another's name.
 let loadNo = 0;
@@ -92,9 +95,10 @@ async function open(symbol) {
     api(`/api/bars/${encodeURIComponent(symbol)}?period=${state.period}`),
     api(`/api/drawings/${encodeURIComponent(symbol)}`),
     api(`/api/analyses/${encodeURIComponent(symbol)}`),
+    fetchCompare(),
   ]);
   if (mine !== loadNo) return;
-  [bars, drawings, analyses] = answers;
+  [bars, drawings, analyses, compareBars] = answers;
   shownSymbol = symbol;
   today = null;
   shown.clear();
@@ -107,9 +111,9 @@ async function open(symbol) {
 async function reloadBars() {
   const mine = ++loadNo;
   clearInterval(liveTimer);
-  const answer = await api(`/api/bars/${encodeURIComponent(state.symbol)}?period=${state.period}`);
+  const answers = await Promise.all([api(`/api/bars/${encodeURIComponent(state.symbol)}?period=${state.period}`), fetchCompare()]);
   if (mine !== loadNo) return;
-  bars = answer;
+  [bars, compareBars] = answers;
   today = null;
   $('#fan-scale').value = suggestScale(bars);
   render();
@@ -127,6 +131,7 @@ function render() {
   view.chart.subscribeCrosshairMove(onCrosshair);
   view.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, bars.length - visibleBars()), to: bars.length + 10 });
   applyShapes();
+  addCompare();
   if (today) drawToday();
 }
 
@@ -158,6 +163,77 @@ const fmt = (x) => (x === null || x === undefined ? '' : Number(x).toLocaleStrin
 function onCrosshair(p) {
   const d = p.seriesData?.get(view?.main);
   $('#legend').textContent = d ? `${p.time}  O ${fmt(d.open)}  H ${fmt(d.high)}  L ${fmt(d.low)}  C ${fmt(d.close)}` : '';
+}
+
+// ---- compare with another instrument (IDS's Comparative and Relative charts) ----
+
+/** The compared instrument's bars for the chosen period (none when not comparing, or comparing with itself). */
+function fetchCompare() {
+  const c = state.compare.symbol;
+  if (!c || c === state.symbol) return Promise.resolve([]);
+  return api(`/api/bars/${encodeURIComponent(c)}?period=${state.period}`).catch(() => []);
+}
+
+/** The compare line on the price pane, based at the first bar in view and redrawn as the chart scrolls, and the
+ *  relative strength pane. */
+function addCompare() {
+  const c = state.compare.symbol;
+  const aligned = c && c !== state.symbol ? alignCloses(bars, compareBars) : [];
+  updateCompareControls(aligned);
+  if (aligned.length === 0) return;
+  const chart = view.chart;
+  const cmp = chart.addSeries(LineSeries, { color: '#d4a017', lineWidth: 2, priceLineVisible: false, crosshairMarkerVisible: false, title: c }, 0);
+  const dates = aligned.map((p) => p.date);
+  let from = -1, queued = false;
+  const rebase = () => {
+    queued = false;
+    const range = chart.timeScale().getVisibleLogicalRange();
+    const first = bars[Math.max(0, Math.min(bars.length - 1, Math.ceil(range?.from ?? 0)))].date;
+    let i = dates.findIndex((d) => d >= first);
+    if (i < 0) i = dates.length - 1;
+    if (i === from) return;
+    from = i;
+    cmp.setData(compareLine(aligned, i));
+  };
+  rebase();
+  chart.timeScale().subscribeVisibleLogicalRangeChange(() => { if (!queued) { queued = true; requestAnimationFrame(rebase); } });
+  if (state.compare.rs) {
+    const rs = chart.addSeries(LineSeries, { color: '#d4a017', lineWidth: 1, priceLineVisible: false, title: `÷ ${c}` }, chart.panes().length);
+    rs.setData(relativeStrength(aligned));
+    rs.createPriceLine({ price: 100, color: getComputedStyle(document.documentElement).getPropertyValue('--muted').trim(), lineStyle: LineStyle.Dotted, axisLabelVisible: false });
+    chart.panes().forEach((p, i) => p.setStretchFactor(i === 0 ? 4 : 1));
+  }
+  view.compare = cmp;
+}
+
+function updateCompareControls(aligned) {
+  const c = state.compare.symbol;
+  $('#compare-clear').hidden = !c;
+  const box = $('#compare');
+  if (document.activeElement !== box) box.value = c ?? '';
+  box.title = !c ? '' : c === state.symbol ? 'This is the instrument on the chart'
+    : aligned.length === 0 && bars.length > 0 ? `No days in common with ${c}` : '';
+}
+
+function setCompare(symbol) {
+  state.compare.symbol = symbol;
+  save();
+  const mine = ++loadNo;
+  clearInterval(liveTimer);
+  fetchCompare().then((b) => {
+    if (mine !== loadNo) return;
+    compareBars = b;
+    const range = view?.chart.timeScale().getVisibleLogicalRange();
+    render();
+    if (range) view?.chart.timeScale().setVisibleLogicalRange(range);
+    startLive();
+  });
+}
+
+/** An instrument from what was typed: its symbol or its name, in any case. */
+function findInstrument(text) {
+  const q = text.trim().toLowerCase();
+  return instruments.find((i) => i.symbol.toLowerCase() === q) ?? instruments.find((i) => i.name.toLowerCase() === q);
 }
 
 // ---- today's bar ----
@@ -307,6 +383,18 @@ function bindControls() {
     input.value = state.ind[ind][field];
     input.addEventListener('change', () => { state.ind[ind][field] = Number(input.value); save(); render(); });
   });
+  $('#compare-list').replaceChildren(...instruments.map((i) => Object.assign(document.createElement('option'), { value: i.symbol, label: i.name })));
+  const pick = () => {
+    const box = $('#compare');
+    if (box.value.trim() === '') { if (state.compare.symbol) setCompare(null); return; }
+    const i = findInstrument(box.value);
+    if (i && i.symbol !== state.compare.symbol) setCompare(i.symbol);
+  };
+  $('#compare').addEventListener('change', pick);
+  $('#compare').addEventListener('keydown', (e) => { if (e.key === 'Enter') pick(); });
+  $('#compare-clear').addEventListener('click', () => { $('#compare').value = ''; setCompare(null); });
+  $('#compare-rs').checked = state.compare.rs;
+  $('#compare-rs').addEventListener('change', (e) => { state.compare.rs = e.target.checked; save(); setCompare(state.compare.symbol); });
   $$('#toolbar button[data-tool]').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool)));
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setTool('pointer'); });
 }

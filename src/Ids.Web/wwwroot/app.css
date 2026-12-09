@@ -50,3 +50,6 @@ main { grid-area: main; display: grid; grid-template-rows: auto auto 1fr; min-wi
 #chart { position: relative; min-height: 0; }
 #chart.drawing { cursor: crosshair; }
 #empty { padding: 24px; color: var(--muted); }
+.compare { display: inline-flex; gap: 6px; align-items: center; }
+#compare { width: 150px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
+#compare-clear { padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; }

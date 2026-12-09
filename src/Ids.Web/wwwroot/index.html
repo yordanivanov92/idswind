@@ -17,6 +17,12 @@
     <div class="group" role="group" aria-label="Bars">
       <button data-style="candles" class="on">Candles</button><button data-style="bars">Bars</button><button data-style="hilo" title="High–low bars, as IDS Charting draws them">High–low</button>
     </div>
+    <div class="compare" title="Draw another instrument on this chart, from the same price at the first bar in view (IDS: Comparative chart)">
+      <input id="compare" list="compare-list" placeholder="Compare with" autocomplete="off" aria-label="Compare with another instrument">
+      <datalist id="compare-list"></datalist>
+      <button id="compare-clear" title="Stop comparing" hidden>×</button>
+      <label title="The ratio of the two, 100 at the first common day (IDS: Relative chart)"><input type="checkbox" id="compare-rs"> Relative strength</label>
+    </div>
     <details class="menu" id="indicators">
       <summary>Indicators</summary>
       <div class="drop">

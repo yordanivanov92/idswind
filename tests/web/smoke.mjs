@@ -3,7 +3,8 @@
 //   e.g. after `IdsTool web --store <copy of prices.db> --ids <IDS folder>`:
 //        node tests/web/smoke.mjs http://127.0.0.1:18732 /tmp/shots Prud
 // Checks: the page starts without errors; search opens an instrument; Week and the RSI/MACD panes render;
-// a Gann fan drawn on a low and a retracement are saved and come back after a reload. Screenshots for review.
+// a Gann fan drawn on a low and a retracement are saved and come back after a reload; comparing with another
+// instrument draws its line from the main price at the first bar in view, and relative strength adds a pane. Screenshots for review.
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 const require = createRequire(import.meta.url);
@@ -83,6 +84,29 @@ if (JSON.stringify(drawings) !== JSON.stringify(['fan', 'retrace'])) fail(`drawi
 const fan = await page.evaluate(() => window.idsCharts.drawings[0]);
 if (fan.dir !== 1) fail('a fan drawn on a low should run upwards');
 await page.screenshot({ path: `${out}/smoke-3-after-reload.png` });
+
+// compare with the first index in the list, then relative strength in its own pane
+const cmp = await page.$$eval('#compare-list option', (o, s) => o.map((x) => x.value).find((v) => v !== s), symbol);
+await page.fill('#compare', cmp);
+await page.press('#compare', 'Enter');
+await page.waitForFunction(() => window.idsCharts.view?.compare);
+const panesBefore = await page.evaluate(() => window.idsCharts.view.chart.panes().length);
+await page.check('#compare-rs');
+await page.waitForFunction((n) => window.idsCharts.view?.chart.panes().length === n + 1, panesBefore);
+await page.waitForTimeout(500);
+await page.screenshot({ path: `${out}/smoke-4-compare.png` });
+// based at the first bar in view: there the compare line starts at the main price
+const based = await page.evaluate(() => {
+  const v = window.idsCharts.view, d = v.compare.data();
+  const range = v.chart.timeScale().getVisibleLogicalRange();
+  const first = v.data[Math.ceil(range.from)].time;
+  const p = d.find((x) => x.time >= first), bar = v.data.find((x) => x.time === p.time);
+  return { line: p.value, close: bar.close };
+});
+if (Math.abs(based.line - based.close) > 1e-6 * based.close) fail(`compare line not based at the first bar in view: ${JSON.stringify(based)}`);
+await page.click('#compare-clear');
+await page.uncheck('#compare-rs');
+await page.waitForFunction(() => window.idsCharts.view && !window.idsCharts.view.compare);
 
 await putDrawings(before);
 if (errors.length) fail('page errors: ' + errors.join(' | '));
