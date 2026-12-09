@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <!-- IDS Charts (phase B): the HTTP API and the page, served by IDS Price Service on 127.0.0.1. -->
+  <PropertyGroup>
+    <GenerateEmbeddedFilesManifest>true</GenerateEmbeddedFilesManifest>
+  </PropertyGroup>
+  <ItemGroup>
+    <FrameworkReference Include="Microsoft.AspNetCore.App" />
+    <PackageReference Include="Microsoft.Extensions.FileProviders.Embedded" Version="10.*" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="..\Ids.Core\Ids.Core.csproj" />
+    <ProjectReference Include="..\Ids.Classic\Ids.Classic.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <EmbeddedResource Include="wwwroot\**\*" />
+    <InternalsVisibleTo Include="Ids.Web.Tests" />
+  </ItemGroup>
+</Project>
