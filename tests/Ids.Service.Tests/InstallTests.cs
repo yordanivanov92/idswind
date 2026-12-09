@@ -22,6 +22,7 @@ public class InstallTests
 
     [Fact] public void Machine_part_argument() => Assert.Equal(LaunchMode.MachineSetup, Decide(Downloads, null, "--setup-machine", @"C:\log.txt"));
     [Fact] public void Uninstall_argument() => Assert.Equal(LaunchMode.Uninstall, Decide(Paths.Exe, V2, "--uninstall"));
+    [Fact] public void Charts_argument_opens_the_charts() => Assert.Equal(LaunchMode.Charts, Decide(Paths.Exe, V2, "--charts"));
     [Fact] public void Legacy_install_argument() => Assert.Equal(LaunchMode.LegacyInstall, Decide(Downloads, null, "--install"));
 
     [Fact]

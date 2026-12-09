@@ -15,6 +15,9 @@ One file, **`IDS Setup.exe`**, sets up two things:
 IDS Charting itself is not changed in any way. IDS Price Service only adds prices to its data
 and answers its requests for today's prices.
 
+It also brings **IDS Charts**, a new, modern charting page that works alongside IDS Charting
+(see [IDS Charts](#ids-charts-the-new-charts)).
+
 **Contents**
 
 1. [What you need](#1-what-you-need)
@@ -93,6 +96,7 @@ Right-click the dot for these:
 
 | Menu item | What it does |
 |---|---|
+| **Open charts** | Opens IDS Charts in your web browser (double-clicking the dot does the same). |
 | **Update now** | Runs an update straight away. |
 | **Self-test** | Checks the price store, the connection to Yahoo, the IDS tables, the link for today's prices, and IDS Charting's settings. |
 | **Export logs** | Puts a zip on the desktop. Send it when something goes wrong. |
@@ -165,6 +169,50 @@ are adjusted the same way during the first update, so the drawings stay on the b
 Only analyses saved before October 2003 are adjusted, once, and a backup is made first. An
 analysis you save in IDS Charting while the update runs is left as you saved it. If a share is
 split again in future, its analyses are not moved, as IDS itself did not move them.
+
+### IDS Charts: the new charts
+
+IDS Charts is a modern charting page for the same prices. It opens in your web browser, but it
+runs on your own PC: nothing goes over the internet, and it works only while IDS Price Service
+(the dot) is running. Open it with **Open charts** in the dot's menu, by double-clicking the dot,
+or with **IDS Charts** in the Start menu.
+
+- **Instruments:** the list on the left has the indices, the shares and the ETFs. Type part of a
+  name or symbol in the box at the top.
+- **Charts:**
+  - **Day**, **Week** or **Month**;
+  - **Candles**, **Bars**, or **High–low** bars as IDS Charting draws them;
+  - the mouse wheel zooms, dragging moves the chart, and the line at the top shows the bar under
+    the mouse.
+
+  Shares IDS already had go back as far as IDS Charting's own history. Days before October 2003
+  have only a high and a low, as in IDS Charting.
+- **Today's bar** appears during the day, about 15 minutes behind, as in IDS Charting.
+- **Indicators** (menu at the top):
+  - an average, like IDS Charting's *Average*;
+  - an exponential average;
+  - Bollinger bands, IDS Charting's *Average* with *Deviation*;
+  - volume;
+  - RSI and MACD, in their own panes underneath.
+- **Your saved IDS analyses** are listed at the bottom left. Tick one to draw it on the chart, with
+  its anchor points, angles, percentage lines, retracements and notes. They are drawn from the
+  same saved analyses as in IDS Charting, and are not changed. Time cycles are drawn dashed: their
+  exact position is still being checked against IDS Charting.
+- **Gann tools** (the row above the chart):
+  - **Angle fan:** click a high or a low. The nine Gann angles (1x8 to 8x1) are drawn from it,
+    up from a low or down from a high. The **1x1 =** box sets the price per bar of the 1x1 angle,
+    like IDS Charting's *Angle Points / Per Time Period*. It starts at the share's typical bar
+    range.
+  - **Retrace:** click the start of a move, then its end. The eighths and thirds are drawn.
+  - **Cycles:** click a bar. Lines are drawn every *n* bars after it.
+  - **Line:** a horizontal line at a price.
+  - **Delete:** click one of your drawings.
+  - **Pointer** (or Esc) goes back to moving the chart.
+
+  Your drawings are saved for each instrument, and are there the next time you open it.
+
+IDS Charts is the first step towards a modern replacement for IDS Charting. Use whichever you
+prefer: they show the same prices.
 
 ### Adding or removing ETFs
 
@@ -257,6 +305,7 @@ to IDS data it no longer recognises. Then use *Start again from the original IDS
 | The dot is red | Hover over it for the reason. Run *Self-test*, then *Export logs*, and send the zip. |
 | No bar for today, or the *Today* panel is empty | Today's bar only shows on weekdays, from the 08:00 open until the evening update. Check that *View → DDE Setup → Enable DCOM Price Server* is ticked; *Self-test* checks the link. |
 | Nothing happens when IDS Price Service is started | It is already running: its dot is by the clock, perhaps under the ^ arrow. |
+| *Open charts* says IDS Charts is not running | Another program uses its port (18732). Put `{ "WebPort": 18733 }` in `%LOCALAPPDATA%\IDS Price Service\settings.json`, then *Exit* and start IDS Price Service again. |
 | A chart has one very long bar | Yahoo sometimes sends a bad price. The large ones are trimmed or held back (see [About the prices](#5-about-the-prices)), but smaller ones can get through. Please report the instrument and the date. |
 | Hovering over the dot shows "N suspicious days held back" | A day moved more than 50% and is waiting for the next day to confirm it. Usually this clears by itself the next day. |
 
@@ -270,7 +319,7 @@ phone photo of the screen is fine for anything else.
 | `C:\IDSWin` | IDS Charting. `Shared` holds the prices; `Private.V20` holds your folders, saved analyses and settings. |
 | `%LOCALAPPDATA%\Programs\IDS Price Service` | The IDS Price Service program, `mapping.csv` and this manual (`manual.html`, also under **Manual** in the dot's menu). |
 | `C:\Program Files (x86)\Borland\Common Files\BDE` | The database engine IDS Charting needs. |
-| `%LOCALAPPDATA%\IDS Price Service` | `prices.db`: every price downloaded. `etfs.txt`: the ETF list. `logs`, `backups`, and `settings.json`. |
+| `%LOCALAPPDATA%\IDS Price Service` | `prices.db`: every price downloaded. `drawings.db`: your IDS Charts drawings. `etfs.txt`: the ETF list. `logs`, `backups`, and `settings.json`. |
 
 To open `%LOCALAPPDATA%`, type it in the File Explorer address bar.
 

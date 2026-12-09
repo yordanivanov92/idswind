@@ -27,6 +27,9 @@ public sealed record ServiceSettings
     /// <summary>The instrument mapping; by default the mapping.csv shipped next to the program.</summary>
     public string? MappingFile { get; init; }
 
+    /// <summary>IDS Charts, the modern charts page, on 127.0.0.1 at this port.</summary>
+    public int WebPort { get; init; } = Ids.Web.WebOptions.DefaultPort;
+
     /// <summary>The "DDE Setup" menu command id, for PCs where IDS Charting's menu cannot be read (Wine: 118).</summary>
     public int? DdeSetupMenuId { get; init; }
 

@@ -4,7 +4,8 @@
 #      first update writes from it instead of downloading everything again (set FRESH_STORE=1 to delete it too).
 #   2. IDS Setup.exe from Downloads, Install: IDS unpacked, BDE installed with NET DIR in its config file,
 #      the price helper registered, IDS's own defaults + Price Tails, autostart, shortcuts, Settings → Apps entry.
-#   3. The first update finishes, rescaling the saved analyses on adjusted shares (fix B); IDS Charting puts its lock file in C:\IDSWin\NetDir, the tray app ticks
+#   3. The first update finishes, rescaling the saved analyses on adjusted shares (fix B); IDS Charts answers
+#      on 127.0.0.1:18732; IDS Charting puts its lock file in C:\IDSWin\NetDir, the tray app ticks
 #      Enable DCOM Price Server, and charts are drawn.
 #   4. Setup run again: Repair, no machine part, a marker file in C:\IDSWin kept.
 #   5. Start again from the original IDS data: backup made, a file added to Shared is gone.
@@ -85,6 +86,8 @@ for _ in $(seq 1 180); do sleep 10; log | tail -n +"$START_LINE" | grep -qE "Syn
 log | tail -n +"$START_LINE" | grep -E "Sync done|Update failed|not the original|ERROR" | head -5
 log | tail -n +"$START_LINE" | grep -q "Sync done" || fail "the first update did not finish"
 log | tail -n +"$START_LINE" | grep -q "saved analyses rescaled by" || fail "no saved analysis was rescaled (fix B)"
+curl -sf "http://127.0.0.1:18732/api/instruments?q=FTSE%20100" | grep -q '"symbol":"^FTSE"' || fail "IDS Charts does not answer on 127.0.0.1:18732"
+curl -sf "http://127.0.0.1:18732/" | grep -q "IDS Charts" || fail "IDS Charts' page is not served"
 for _ in $(seq 1 30); do sleep 2; log | tail -n +"$START_LINE" | grep -q "Sync done" && ! pgrep -f "BdeWrite" >/dev/null && break; done
 read -r MM DD YYYY <<< "$(date +'%m %d %Y')"
 (cd "$C/IDSWin" && wine IdsWinV2.exe >/dev/null 2>&1 &)   # beside the running tray app (draw.sh without REUSE restarts Wine)

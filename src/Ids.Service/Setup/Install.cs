@@ -12,7 +12,7 @@ public sealed record InstallPaths(string ProgramFolder)
 }
 
 /// <summary>What a start of the program is for (setup spec 6.5).</summary>
-public enum LaunchMode { Tray, Setup, Repair, NewerInstalled, MachineSetup, Uninstall, LegacyInstall }
+public enum LaunchMode { Tray, Setup, Repair, NewerInstalled, MachineSetup, Uninstall, LegacyInstall, Charts }
 
 public static class Install
 {
@@ -26,6 +26,7 @@ public static class Install
             case "--setup-machine": return LaunchMode.MachineSetup;
             case "--uninstall": return LaunchMode.Uninstall;
             case "--install": return LaunchMode.LegacyInstall;
+            case "--charts": return LaunchMode.Charts;
         }
         if (string.Equals(processPath, installedExe, StringComparison.OrdinalIgnoreCase)) return LaunchMode.Tray;
         if (installedVersion is null || thisVersion > installedVersion) return LaunchMode.Setup;

@@ -15,6 +15,7 @@ internal sealed class UserSetup(ILogger log) : IInstallSteps
     public const string ManualResource = "MANUAL.md";
     private const string IdsShortcut = "IDS Charting.lnk";
     private const string ServiceShortcut = "IDS Price Service.lnk";
+    private const string ChartsShortcut = "IDS Charts.lnk";
 
     public void StopRunningApp() => AppSignal.StopAndWait(TimeSpan.FromSeconds(60));
 
@@ -52,6 +53,7 @@ internal sealed class UserSetup(ILogger log) : IInstallSteps
         Shortcut(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), IdsShortcut), Path.Combine(ids, "IdsWinV2.exe"), ids);
         Shortcut(Path.Combine(programs, IdsShortcut), Path.Combine(ids, "IdsWinV2.exe"), ids);
         Shortcut(Path.Combine(programs, ServiceShortcut), p.Exe, p.ProgramFolder);
+        Shortcut(Path.Combine(programs, ChartsShortcut), p.Exe, p.ProgramFolder, "--charts");
     }
 
     public void WriteUninstallEntry(InstallPaths p)
@@ -72,6 +74,7 @@ internal sealed class UserSetup(ILogger log) : IInstallSteps
             StopRunningApp();
             if (Setup.Uninstall(log) != 0) throw new InvalidOperationException("putting IDS Charting's old settings back failed");
             File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), ServiceShortcut));
+            File.Delete(Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), ChartsShortcut));
             using (var root = WindowsRegistryKey.CurrentUser(Install.UninstallRootPath)) Install.RemoveUninstallEntry(root);
             var data = ServicePaths.Default.Root;
             var answer = MessageBox.Show(
@@ -117,7 +120,7 @@ internal sealed class UserSetup(ILogger log) : IInstallSteps
             "code{background:#f3f3f3;padding:0 .2em}</style></head><body>" + body + "</body></html>";
     }
 
-    private static void Shortcut(string lnk, string target, string workingFolder)
+    private static void Shortcut(string lnk, string target, string workingFolder, string arguments = "")
     {
         Directory.CreateDirectory(Path.GetDirectoryName(lnk)!);
         var shellType = Type.GetTypeFromProgID("WScript.Shell") ?? throw new InvalidOperationException("WScript.Shell is not available");
@@ -127,6 +130,7 @@ internal sealed class UserSetup(ILogger log) : IInstallSteps
             dynamic s = shell.CreateShortcut(lnk);
             s.TargetPath = target;
             s.WorkingDirectory = workingFolder;
+            s.Arguments = arguments;
             s.Save();
             Marshal.FinalReleaseComObject(s);
         }

@@ -22,7 +22,8 @@ namespace IdsPriceService;
 /// <list type="bullet">
 /// <item>the daily update (17:30 London on weekdays, catch-up at start-up), finished once IDS Charting is closed;</item>
 /// <item>the Price Tails bridge, and ticking "Enable DCOM Price Server" once per IDS Charting session;</item>
-/// <item>the menu: Update now, Self-test, Export logs, Edit ETF list, Manual, Open log, Exit;</item>
+/// <item>IDS Charts, the modern charts page, on 127.0.0.1 (Open charts, or double-click the dot);</item>
+/// <item>the menu: Open charts, Update now, Self-test, Export logs, Edit ETF list, Manual, Open log, Exit;</item>
 /// <item>exiting when setup or uninstall asks (<see cref="AppSignal"/>).</item>
 /// </list>
 /// </summary>
@@ -95,6 +96,7 @@ internal sealed class TrayApp : ApplicationContext
         }
 
         _cache = new LiveQuoteCache(_live, _store, TimeProvider.System, TimeSpan.FromMinutes(5), log);
+        _ = StartChartsAsync();
         var tails = new TailQuotes(LoadResolver, _cache, _store, TimeProvider.System, log);
         _server = new PriceTailsServer(tails.ForRequestAsync, IPAddress.Loopback, settings.Port, log);
         try
@@ -114,6 +116,8 @@ internal sealed class TrayApp : ApplicationContext
             [StatusLevel.Red] = Dot(Color.FromArgb(0xd0, 0x2b, 0x2b)),
         };
         var menu = new ContextMenuStrip();
+        menu.Items.Add("Open charts", null, (_, _) => OpenCharts());
+        menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Update now", null, (_, _) => StartRun());
         menu.Items.Add("Self-test", null, async (_, _) => await SelfTestAsync());
         menu.Items.Add("Export logs", null, (_, _) => ExportLogs());
@@ -123,7 +127,7 @@ internal sealed class TrayApp : ApplicationContext
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add("Exit", null, (_, _) => Exit());
         _icon = new NotifyIcon { ContextMenuStrip = menu, Visible = true };
-        _icon.DoubleClick += (_, _) => OpenLog();
+        _icon.DoubleClick += (_, _) => OpenCharts();
 
         SystemEvents.SessionEnding += OnSessionEnding;
         var ui = SynchronizationContext.Current ?? new WindowsFormsSynchronizationContext();
@@ -329,6 +333,37 @@ internal sealed class TrayApp : ApplicationContext
         Balloon("ETF list", "Save the file; the next update adds new ETFs with 12 months of history.");
     }
 
+    // ---- IDS Charts ----
+
+    private Microsoft.AspNetCore.Builder.WebApplication? _web;
+
+    /// <summary>IDS Charts (phase B) on 127.0.0.1; a failure is logged and the rest of the service carries on.</summary>
+    private async Task StartChartsAsync()
+    {
+        try
+        {
+            _web = await Ids.Web.IdsWebHost.StartAsync(new Ids.Web.WebOptions(_paths.Store, _settings.IdsFolder, _settings.WebPort,
+                (symbol, ct) => _cache.GetAsync(symbol, ct)), _stop.Token);
+            _log.LogInformation("IDS Charts on {Url}", ChartsUrl);
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            _log.LogError(e, "IDS Charts could not start on port {Port}", _settings.WebPort);
+        }
+    }
+
+    private string ChartsUrl => $"http://127.0.0.1:{_settings.WebPort}/";
+
+    private void OpenCharts()
+    {
+        if (_web is null)
+        {
+            Balloon("IDS Charts", $"IDS Charts is not running (port {_settings.WebPort} may be in use). Open the log for details.", ToolTipIcon.Warning);
+            return;
+        }
+        Process.Start(new ProcessStartInfo(ChartsUrl) { UseShellExecute = true });
+    }
+
     private void OpenManual()
     {
         var manual = Path.Combine(AppContext.BaseDirectory, "manual.html");
@@ -360,6 +395,7 @@ internal sealed class TrayApp : ApplicationContext
         _scheduleTimer.Stop();
         _tailsTimer.Stop();
         _server.StopAsync().Wait(TimeSpan.FromSeconds(2));
+        try { _web?.StopAsync().Wait(TimeSpan.FromSeconds(2)); } catch (AggregateException) { }
         _icon.Visible = false;
         ExitThread();
     }

@@ -24,6 +24,37 @@ internal static class Program
     /// <item><c>--install</c>: only the Price Tails settings and autostart (used by the bench scripts).</item>
     /// </list>
     /// </summary>
+    /// <summary>The "IDS Charts" shortcut: starts IDS Price Service if it is not running, then opens the charts.</summary>
+    private static int OpenCharts(InstallPaths installed, ServiceSettings settings, ILogger log)
+    {
+        var url = $"http://127.0.0.1:{settings.WebPort}/";
+        if (!AppSignal.IsRunning())
+        {
+            var exe = File.Exists(installed.Exe) ? installed.Exe : Environment.ProcessPath!;
+            Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe)! });
+            for (int i = 0; i < 40 && !Answers(settings.WebPort); i++) Thread.Sleep(500);
+        }
+        if (!Answers(settings.WebPort))
+        {
+            log.LogWarning("IDS Charts did not answer on {Url}", url);
+            MessageBox.Show($"IDS Charts did not start. The log is in {ServicePaths.Default.Logs}.", "IDS Charts",
+                MessageBoxButtons.OK, MessageBoxIcon.Warning);
+            return 1;
+        }
+        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        return 0;
+    }
+
+    private static bool Answers(int port)
+    {
+        try
+        {
+            using var c = new System.Net.Sockets.TcpClient();
+            return c.ConnectAsync(System.Net.IPAddress.Loopback, port).Wait(500) && c.Connected;
+        }
+        catch (Exception) { return false; }
+    }
+
     [STAThread]
     private static int Main(string[] args)
     {
@@ -39,6 +70,8 @@ internal static class Program
         {
             case LaunchMode.LegacyInstall:
                 return Setup.Install(settings, Environment.ProcessPath!, log);
+            case LaunchMode.Charts:
+                return OpenCharts(installed, settings, log);
             case LaunchMode.MachineSetup:
                 return Elevation.MachinePart(args.ElementAtOrDefault(1) ?? paths.Logs);
             case LaunchMode.Uninstall:

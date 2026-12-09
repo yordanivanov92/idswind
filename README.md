@@ -8,8 +8,8 @@ without changing the program itself.
 > **Status:** phase A works end to end on a Wine test setup, which programs see as Windows 10:
 > the one-file setup, first update, daily updates, and charts and today's bar in the real
 > program. It has not yet been tried on a real Windows 10 or 11 PC; see
-> [Known issues](#known-issues). Phase B, a modern charting app on the same
-> price store, comes later.
+> [Known issues](#known-issues). Phase B, **IDS Charts**, a modern charting page on the same
+> price store, has its first milestone in place (see below).
 
 **For the person using it:** [the user manual](windows-setup/MANUAL.md) covers installing,
 everyday use, the data and troubleshooting.
@@ -28,6 +28,15 @@ everyday use, the data and troubleshooting.
   by name in the program.
 - **Runs as a tray app** (a coloured dot by the clock), with *Update now*, *Self-test*,
   *Export logs* and an editable ETF list.
+- **IDS Charts (phase B, milestone 1).** A modern charting page that IDS Price Service serves
+  on `127.0.0.1:18732`, opened with *Open charts* or a double-click on the dot.
+  - Lightweight Charts, with day, week and month views.
+  - History back to IDS's first year for the instruments IDS had.
+  - Indicators: averages, Bollinger bands, RSI and MACD.
+  - The client's saved Gann analyses, drawn read-only from the decoded streams.
+  - Gann tools: angle fans, eighths and thirds retracements, and time cycles, saved per
+    instrument.
+  - Design: [`2026-12-09-modern-app-design.md`](docs/superpowers/specs/2026-12-09-modern-app-design.md).
 
 ## The data
 
@@ -123,10 +132,11 @@ The full steps are in the [user manual](windows-setup/MANUAL.md). In short: doub
 | `src/Ids.Bridge` | The Price Tails server, the live-quote cache, and the switch that ticks *Enable DCOM Price Server* |
 | `src/Ids.Service` | Scheduler, status rules, settings, autostart, logs, self-test, and setup's logic (`Setup/`) |
 | `src/IdsPriceService` | The one program: setup window, elevation, uninstall and the tray app (WinForms, x86) |
+| `src/Ids.Web` | IDS Charts: the HTTP API (instruments, bars, saved analyses, drawings, today) and the page (`wwwroot`, ES modules, vendored Lightweight Charts 5.3, Apache-2.0) |
 | `src/IdsTool` | Command-line tool for development: `sync`, `build-mapping`, `bridge`, `series`, `rebuild-check`, `analyses-check`, `bde-smoke`… |
 | `config/mapping.csv` | Yahoo symbol → IDS instrument |
 | `windows-setup/` | The user manual (also built into the program) and the Windows 10/11 test checklist |
-| `tests/` | Unit tests (`Ids.*.Tests`) and the Wine bench scripts (`tests/wine`) |
+| `tests/` | Unit tests (`Ids.*.Tests`), the page's tests (`tests/web`: `node --test`, and a Playwright smoke test) and the Wine bench scripts (`tests/wine`) |
 | `tools/` | `build-setup.sh`, and a Python Paradox reader (`tools/paradox`) used as the format reference |
 | `docs/` | Design spec, implementation plan, and the format spikes S1–S5 |
 
@@ -137,6 +147,9 @@ self-contained.
 
 ```bash
 dotnet test                       # unit tests (Linux or Windows)
+node --test tests/web/*.test.mjs  # the page's indicators, Gann geometry and shapes
+IdsTool web --store <prices.db> --ids <IDS folder>   # IDS Charts without the tray app, then:
+node tests/web/smoke.mjs http://127.0.0.1:18732 <screenshots folder> <search text>
 tools/build-setup.sh              # builds out/IDS Setup.exe, for the client only: never upload it
 ```
 
@@ -162,6 +175,8 @@ These scripts need the client's files under `.local/`, which git ignores.
   [implementation plan](docs/superpowers/plans/2026-12-04-price-feed-classic-app.md)
 - [One-file setup design](docs/superpowers/specs/2026-12-05-single-file-setup-design.md) and
   [plan](docs/superpowers/plans/2026-12-05-single-file-setup.md)
+- [IDS Charts design](docs/superpowers/specs/2026-12-09-modern-app-design.md) and
+  [milestone 1 plan](docs/superpowers/plans/2026-12-09-modern-app-m1.md)
 - Spikes:
   - [S1 classic price format](docs/spikes/S1-classic-format.md)
   - [S2 BDE writes](docs/spikes/S2-bde-writes.md)

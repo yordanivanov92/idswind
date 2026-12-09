@@ -104,12 +104,24 @@ data ever gets into a bad state (see the end of this page).
       its list with 12 months of prices.
     - **Send me:** whether it appeared.
 
-11. **Setup again**: with IDS Charting closed, double-click `IDS Setup.exe` again.
+11. **IDS Charts** (the new charts): double-click the dot. Your browser opens IDS Charts.
+    - Open **FTSE 100 Index**, then a share IDS already had, such as Barclays. Try **Week** and
+      **Month**, and **High–low**.
+    - Tick one of the saved IDS analyses at the bottom left, and compare it with the same analysis
+      in IDS Charting.
+    - Draw an **Angle fan** on a low. Close the browser, open IDS Charts again: the fan is still
+      there.
+    - **Expected:** the same prices as IDS Charting, back to IDS Charting's first year for shares
+      IDS had, and the saved analysis drawn the same way.
+    - **Send me:** screenshots of anything that looks different from IDS Charting, and what you
+      would like IDS Charts to do next.
+
+12. **Setup again**: with IDS Charting closed, double-click `IDS Setup.exe` again.
     - **Expected:** "IDS Price Service is already installed", with **Repair**. Click Repair:
       there is no permission question, the lines get a √, and the dot comes back.
     - **Send me:** a photo if anything else happens.
 
-12. **Uninstall** (last): *Settings → Apps* → **IDS Price Service** → *Uninstall*. Answer **No**
+13. **Uninstall** (last): *Settings → Apps* → **IDS Price Service** → *Uninstall*. Answer **No**
     to "Also delete the downloaded prices, logs and backups?".
     - **Expected:** the dot is gone and does not come back after a restart. IDS Charting still
       starts, and its charts keep the prices written so far. *View > DDE Setup* shows the
