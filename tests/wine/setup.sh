@@ -46,6 +46,9 @@ click() {
   xdotool mousemove $((X + $2)) $((Y + $3)) click 1
 }
 log() { cat "$DATA/logs/ids-price-service-$(date +%Y%m%d).log" 2>/dev/null || true; }   # no log yet today: empty
+# whether this run's part of the log has a line matching an extended regex. grep -c reads to the end: grep -q
+# would stop early, cutting off the pipe, which pipefail counts as a failure even when the line is there
+has() { [ "$(log | tail -n +"$START_LINE" | grep -cE -- "$1" || true)" -gt 0 ]; }
 
 echo "== 1. clean PC"
 wineserver -k 2>/dev/null || true; sleep 1
@@ -82,13 +85,13 @@ wine reg query 'HKCU\Software\Microsoft\Windows\CurrentVersion\Run' /v "IDS Pric
 ls "$U/Desktop/IDS Charting.lnk" >/dev/null || fail "no desktop shortcut"
 
 echo "== 3. first update and IDS Charting"
-for _ in $(seq 1 180); do sleep 10; log | tail -n +"$START_LINE" | grep -qE "Sync done|Update failed|not the original" && break; done
+for _ in $(seq 1 180); do sleep 10; has "Sync done|Update failed|not the original" && break; done
 log | tail -n +"$START_LINE" | grep -E "Sync done|Update failed|not the original|ERROR" | head -5
-log | tail -n +"$START_LINE" | grep -q "Sync done" || fail "the first update did not finish"
-log | tail -n +"$START_LINE" | grep -q "saved analyses rescaled by" || fail "no saved analysis was rescaled (fix B)"
+has "Sync done" || fail "the first update did not finish"
+has "saved analyses rescaled by" || fail "no saved analysis was rescaled (fix B)"
 curl -sf "http://127.0.0.1:18732/api/instruments?q=FTSE%20100" | grep -q '"symbol":"^FTSE"' || fail "IDS Charts does not answer on 127.0.0.1:18732"
 curl -sf "http://127.0.0.1:18732/" | grep -q "IDS Charts" || fail "IDS Charts' page is not served"
-for _ in $(seq 1 30); do sleep 2; log | tail -n +"$START_LINE" | grep -q "Sync done" && ! pgrep -f "BdeWrite" >/dev/null && break; done
+for _ in $(seq 1 30); do sleep 2; has "Sync done" && ! pgrep -f "BdeWrite" >/dev/null && break; done
 read -r MM DD YYYY <<< "$(date +'%m %d %Y')"
 (cd "$C/IDSWin" && wine IdsWinV2.exe >/dev/null 2>&1 &)   # beside the running tray app (draw.sh without REUSE restarts Wine)
 W=""; for _ in $(seq 1 40); do sleep 1; W=$(xdotool search --name "IDS Group" 2>/dev/null | head -1 || true); [ -n "$W" ] && break; done
@@ -96,7 +99,7 @@ W=""; for _ in $(seq 1 40); do sleep 1; W=$(xdotool search --name "IDS Group" 2>
 sleep 3; xdotool windowmove "$W" 0 0 windowsize "$W" 1280 900
 sleep 25   # the tray app ticks Enable DCOM Price Server 10-15 s after IDS Charting appears
 REUSE=1 bash "$REPO/tests/wine/draw.sh" "FTSE 100 Index (TO)" "$MM" "$DD" "$YYYY" "$OUT/3-ftse.png" daily
-log | tail -n +"$START_LINE" | grep -q "Live prices in IDS Charting: TurnedOn" || fail "the tray app did not tick Enable DCOM Price Server"
+has "Live prices in IDS Charting: TurnedOn" || fail "the tray app did not tick Enable DCOM Price Server"
 REUSE=1 bash "$REPO/tests/wine/draw.sh" "${NEWCOMER:-Halfords}" "$MM" "$DD" "$YYYY" "$OUT/3-newcomer.png" daily
 [ -f "$C/IDSWin/NetDir/PDOXUSRS.NET" ] || fail "BDE's lock file is not in C:\\IDSWin\\NetDir"
 [ -f "$C/PDOXUSRS.NET" ] && fail "BDE's lock file went to C:\\"
