@@ -64,14 +64,33 @@ public static class IdsWebHost
         app.MapGet("/api/instruments", (string? q) => store.Use(s =>
         {
             var classic = ids?.Guard(c => { c.AllHistory(); return c; }, null);
+            var sources = Groups.FromStore(s);
             return s.GetInstruments()
                 .Where(i => string.IsNullOrWhiteSpace(q) || i.Symbol.Contains(q.Trim(), StringComparison.OrdinalIgnoreCase)
                     || i.Name.Contains(q.Trim(), StringComparison.OrdinalIgnoreCase))
                 .OrderBy(i => i.Kind switch { "Index" => 0, "Stock" => 1, _ => 2 }).ThenBy(i => i.Name, StringComparer.OrdinalIgnoreCase)
                 .Take(string.IsNullOrWhiteSpace(q) ? int.MaxValue : MaxInstruments)
                 .Select(i => new InstrumentInfo(i.Symbol, i.Name, i.Kind, i.Currency, i.IdsKey,
-                    PriceSeries.FirstDate(s, classic, i), s.GetLastDailyDate(i.Symbol)))
+                    PriceSeries.FirstDate(s, classic, i), s.GetLastDailyDate(i.Symbol), Groups.Of(i, sources)))
                 .ToList();
+        }));
+
+        // The overview: computed from the last 420 days of every instrument's store prices, cached until the store has
+        // a newer day or other held days.
+        (string Key, List<SummaryRow> Rows)? summaryCache = null;
+        app.MapGet("/api/summary", () => store.Use(s =>
+        {
+            var instruments = s.GetInstruments();
+            var key = string.Join(",", instruments.Select(i => $"{i.Symbol}:{s.GetLastDailyDate(i.Symbol)}:{s.GetHeldDays(i.Symbol).Count}"));
+            if (summaryCache is { } c && c.Key == key) return c.Rows;
+            var sources = Groups.FromStore(s);
+            var rows = instruments.Select(i =>
+            {
+                var from = (s.GetLastDailyDate(i.Symbol) ?? DateOnly.FromDateTime(DateTime.UtcNow)).AddDays(-420);
+                return Summary.For(i, Groups.Of(i, sources), PriceSeries.Recent(s, i, from));
+            }).OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ToList();
+            summaryCache = (key, rows);
+            return rows;
         }));
 
         app.MapGet("/api/bars/{symbol}", (string symbol, string? period) =>
@@ -104,12 +123,11 @@ public static class IdsWebHost
         {
             if (store.Use(s => Find(s, symbol)) is null) return Results.NotFound();
             if (request.ContentLength > DrawingsStore.MaxBytes) return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
-            using var reader = new StreamReader(request.Body, System.Text.Encoding.UTF8);
-            var buffer = new char[DrawingsStore.MaxBytes + 1];
+            var buffer = new byte[DrawingsStore.MaxBytes + 1];   // bytes of UTF-8, whatever the characters
             int read = 0, n;
-            while (read < buffer.Length && (n = await reader.ReadAsync(buffer.AsMemory(read))) > 0) read += n;
+            while (read < buffer.Length && (n = await request.Body.ReadAsync(buffer.AsMemory(read))) > 0) read += n;
             if (read > DrawingsStore.MaxBytes) return Results.StatusCode(StatusCodes.Status413PayloadTooLarge);
-            var json = new string(buffer, 0, read);
+            var json = System.Text.Encoding.UTF8.GetString(buffer, 0, read);
             try
             {
                 using var doc = System.Text.Json.JsonDocument.Parse(json);
@@ -145,7 +163,7 @@ public static class IdsWebHost
     /// <summary>Today's bar from the live quote (about 15 minutes delayed).</summary>
     public sealed record TodayBar(DateOnly Date, decimal? Open, decimal High, decimal Low, decimal Close, decimal? PreviousClose, long? Volume, DateTimeOffset Time);
 
-    public sealed record InstrumentInfo(string Symbol, string Name, string Kind, string Currency, string? IdsKey, DateOnly? First, DateOnly? Last);
+    public sealed record InstrumentInfo(string Symbol, string Name, string Kind, string Currency, string? IdsKey, DateOnly? First, DateOnly? Last, string Group);
 }
 
 /// <summary>The price store, one request at a time (one SQLite connection).</summary>

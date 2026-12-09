@@ -24,6 +24,14 @@ public static class PriceSeries
         return [.. IdsHistory(ids, instrument, first), .. bars];
     }
 
+    /// <summary>The store's days from <paramref name="from"/> (held days left out, bad prints trimmed): the overview's input.</summary>
+    public static IReadOnlyList<Bar> Recent(PriceStore store, Instrument instrument, DateOnly from)
+    {
+        var held = store.GetHeldDays(instrument.Symbol).Select(h => h.Date).ToHashSet();
+        return BadPrints.Clean(store.GetDailyBars(instrument.Symbol, from).Where(b => !held.Contains(b.Date)).ToList(), out _)
+            .Select(b => new Bar(b.Date, b.Open, b.High, b.Low, b.Close, b.Volume)).ToList();
+    }
+
     /// <summary>IDS's high/low days before <paramref name="before"/>, once the service has joined them (History row
     /// updated after the original data's end: they are then at today's price level). Repeated padding days dropped.</summary>
     private static IEnumerable<Bar> IdsHistory(IClassicDatabase? ids, Instrument instrument, DateOnly before)
