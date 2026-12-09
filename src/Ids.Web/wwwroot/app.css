@@ -5,7 +5,7 @@
   font: 14px/1.4 "Segoe UI", system-ui, sans-serif;
 }
 @media (prefers-color-scheme: dark) {
-  :root { --bg: #15181d; --fg: #e4e7eb; --muted: #9aa3ad; --line: #2b3038; --accent: #6ea8ff; --panel: #1c2026; }
+  :root:not(.light) { --bg: #15181d; --fg: #e4e7eb; --muted: #9aa3ad; --line: #2b3038; --accent: #6ea8ff; --panel: #1c2026; }
 }
 * { box-sizing: border-box; }
 body {
@@ -53,3 +53,30 @@ main { grid-area: main; display: grid; grid-template-rows: auto auto 1fr; min-wi
 .compare { display: inline-flex; gap: 6px; align-items: center; }
 #compare { width: 150px; padding: 5px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--bg); color: var(--fg); }
 #compare-clear { padding: 2px 8px; border: 1px solid var(--line); border-radius: 6px; }
+body.overview aside, body.overview main, body.overview .chart-only { display: none; }
+#overview { grid-column: 1 / -1; grid-row: 2; display: grid; grid-template-rows: auto 1fr; min-height: 0; }
+#overview[hidden] { display: none; }
+#overview .bar { display: flex; gap: 12px; align-items: center; padding: 8px 12px; border-bottom: 1px solid var(--line); flex-wrap: wrap; }
+#overview .scroll { overflow: auto; min-height: 0; }
+#overview-table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
+#overview-table th { position: sticky; top: 0; background: var(--panel); text-align: left; font-weight: 600; font-size: 12px;
+  padding: 6px 8px; border-bottom: 1px solid var(--line); cursor: pointer; white-space: nowrap; user-select: none; }
+#overview-table th.sorted::after { content: " ▾"; }
+#overview-table th.sorted[aria-sort=ascending]::after { content: " ▴"; }
+#overview-table td { padding: 4px 8px; border-bottom: 1px solid var(--line); white-space: nowrap; }
+#overview-table .n { text-align: right; }
+#overview-table tbody tr { cursor: pointer; }
+#overview-table tbody tr:hover { background: var(--panel); }
+#overview-table .sym { color: var(--muted); font-size: 12px; }
+#overview-table .up { color: var(--up); } #overview-table .down { color: var(--down); }
+#overview-table .stale { color: var(--muted); font-style: italic; }
+#overview-table .strong { font-weight: 700; }
+#title .actions { margin-left: auto; display: inline-flex; gap: 6px; }
+#title .actions button { border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; }
+#print-image { display: none; }
+@media print {
+  @page { size: landscape; margin: 10mm; }
+  body { display: block; height: auto; background: #fff; }
+  body > * { display: none !important; }
+  #print-image { display: block !important; width: 100%; }
+}

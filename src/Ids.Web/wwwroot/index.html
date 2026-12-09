@@ -10,20 +10,23 @@
 <body>
   <header>
     <span class="brand">IDS Charts</span>
+    <div class="group tabs" role="tablist" aria-label="View">
+      <button data-tab="charts" role="tab" class="on">Charts</button><button data-tab="overview" role="tab">Overview</button>
+    </div>
     <input id="search" type="search" placeholder="Name or symbol" autocomplete="off" aria-label="Find an instrument">
-    <div class="group" role="group" aria-label="Period">
+    <div class="group chart-only" role="group" aria-label="Period">
       <button data-period="day" class="on">Day</button><button data-period="week">Week</button><button data-period="month">Month</button>
     </div>
-    <div class="group" role="group" aria-label="Bars">
+    <div class="group chart-only" role="group" aria-label="Bars">
       <button data-style="candles" class="on">Candles</button><button data-style="bars">Bars</button><button data-style="hilo" title="High–low bars, as IDS Charting draws them">High–low</button>
     </div>
-    <div class="compare" title="Draw another instrument on this chart, from the same price at the first bar in view (IDS: Comparative chart)">
+    <div class="compare chart-only" title="Draw another instrument on this chart, from the same price at the first bar in view (IDS: Comparative chart)">
       <input id="compare" list="compare-list" placeholder="Compare with" autocomplete="off" aria-label="Compare with another instrument">
       <datalist id="compare-list"></datalist>
       <button id="compare-clear" title="Stop comparing" hidden>×</button>
       <label title="The ratio of the two, 100 at the first common day (IDS: Relative chart)"><input type="checkbox" id="compare-rs"> Relative strength</label>
     </div>
-    <details class="menu" id="indicators">
+    <details class="menu chart-only" id="indicators">
       <summary>Indicators</summary>
       <div class="drop">
       <label><input type="checkbox" data-ind="sma"> Average <input type="number" data-param="sma" value="30" min="2" max="500"></label>
@@ -44,7 +47,8 @@
     </section>
   </aside>
   <main>
-    <div id="title"><span id="name"></span> <span id="symbol"></span> <span id="last"></span> <span id="legend"></span></div>
+    <div id="title"><span id="name"></span> <span id="symbol"></span> <span id="last"></span> <span id="legend"></span>
+      <span class="actions"><button id="picture" title="Save the chart as a picture (PNG), black on white">Save picture</button><button id="print" title="Print the chart, black on white">Print</button></span></div>
     <div id="toolbar" role="toolbar" aria-label="Gann tools">
       <button data-tool="pointer" class="on" title="Select and move the chart">Pointer</button>
       <button data-tool="fan" title="Gann angle fan: click a high or low">Angle fan</button>
@@ -59,5 +63,13 @@
     <div id="chart"></div>
     <p id="empty" hidden>No prices yet for this instrument. They arrive with the next update.</p>
   </main>
+  <section id="overview" hidden aria-label="Market overview">
+    <div class="bar">
+      <div class="group" role="group" aria-label="Group" id="overview-groups"></div>
+      <span class="hint" id="overview-hint"></span>
+    </div>
+    <div class="scroll"><table id="overview-table"></table></div>
+  </section>
+  <img id="print-image" alt="">
 </body>
 </html>

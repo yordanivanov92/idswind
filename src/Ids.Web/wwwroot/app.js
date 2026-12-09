@@ -4,6 +4,7 @@ import { analysisShapes, drawingShapes } from './shapes.js';
 import { addBars, suggestScale } from './gann.js';
 import { alignCloses, compareLine, relativeStrength } from './compare.js';
 import { LineSeries, LineStyle } from './vendor/lightweight-charts.mjs';
+import { GROUPS, filterRows, sortRows, renderOverview } from './overview.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -12,6 +13,7 @@ const KEY = 'ids-charts';
 
 const DEFAULTS = {
   symbol: null, period: 'day', style: 'candles', compare: { symbol: null, rs: false },
+  tab: 'charts', overview: { group: null, sort: { key: 'name', dir: 'asc' } },
   ind: { sma: { on: false, n: 30 }, ema: { on: false, n: 20 }, bollinger: { on: false, n: 20, k: 2 }, volume: { on: true }, rsi: { on: false, n: 14 }, macd: { on: false } },
 };
 /** Saved settings over the defaults, one indicator at a time, so a missing or broken setting falls back. */
@@ -26,12 +28,18 @@ function loadState() {
     style: ['candles', 'bars', 'hilo'].includes(saved.style) ? saved.style : 'candles',
     ind,
     compare: { symbol: typeof saved.compare?.symbol === 'string' ? saved.compare.symbol : null, rs: saved.compare?.rs === true },
+    tab: saved.tab === 'overview' ? 'overview' : 'charts',
+    overview: {
+      group: GROUPS.includes(saved.overview?.group) ? saved.overview.group : null,
+      sort: typeof saved.overview?.sort?.key === 'string' && ['asc', 'desc'].includes(saved.overview.sort.dir)
+        ? { key: saved.overview.sort.key, dir: saved.overview.sort.dir } : { key: 'name', dir: 'asc' },
+    },
   };
 }
 const state = loadState();
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 
-let instruments = [], bars = [], compareBars = [], view = null, drawings = [], analyses = [], tool = 'pointer', pending = null, liveTimer = null, today = null;
+let instruments = [], summary = null, bars = [], compareBars = [], view = null, drawings = [], analyses = [], tool = 'pointer', pending = null, liveTimer = null, today = null;
 // Every load gets a number; an answer for an older load (the client clicked on meanwhile) is dropped, so one
 // instrument's prices or drawings never end up under another's name.
 let loadNo = 0;
@@ -53,16 +61,66 @@ async function init() {
   renderList('');
   bindControls();
   const first = instruments.find((i) => i.symbol === state.symbol) ?? instruments.find((i) => i.kind === 'Index') ?? instruments[0];
+  showTab(state.tab);
   if (first) await open(first.symbol);
+}
+
+// ---- Charts / Overview ----
+
+function showTab(tab) {
+  state.tab = tab; save();
+  document.body.classList.toggle('overview', tab === 'overview');
+  $('#overview').hidden = tab !== 'overview';
+  $$('[data-tab]').forEach((b) => { b.classList.toggle('on', b.dataset.tab === tab); b.setAttribute('aria-selected', String(b.dataset.tab === tab)); });
+  $('#search').placeholder = tab === 'overview' ? 'Filter by name or symbol' : 'Name or symbol';
+  if (tab === 'overview') loadOverview();
+}
+
+async function loadOverview() {
+  $('#overview-hint').textContent = summary ? '' : 'Loading…';
+  try {
+    summary = await api('/api/summary');
+    renderOverviewTable();
+  } catch (e) {
+    $('#overview-hint').textContent = `The overview could not be loaded (${e.message}).`;
+  }
+}
+
+function renderOverviewTable() {
+  if (!summary) return;
+  const o = state.overview;
+  const rows = sortRows(filterRows(summary, o.group, $('#search').value), o.sort.key, o.sort.dir);
+  renderOverview($('#overview-table'), rows, o.sort, {
+    onSort: (key) => {
+      o.sort = o.sort.key === key ? { key, dir: o.sort.dir === 'asc' ? 'desc' : 'asc' }
+        : { key, dir: ['name', 'group'].includes(key) ? 'asc' : 'desc' };   // numbers: biggest first
+      save(); renderOverviewTable();
+    },
+    onOpen: (symbol) => { showTab('charts'); open(symbol); },
+  });
+  const days = [...new Set(summary.map((r) => r.date).filter(Boolean))].sort();
+  $('#overview-hint').textContent = `${rows.length} of ${summary.length} instruments`
+    + (days.length ? `, closes to ${days[days.length - 1]}` : '') + '. Click a heading to sort, a row to open its chart.';
+}
+
+function renderGroupButtons() {
+  const bar = $('#overview-groups');
+  bar.replaceChildren();
+  for (const g of [null, ...GROUPS]) {
+    const b = Object.assign(document.createElement('button'), { textContent: g ?? 'All' });
+    b.dataset.group = g ?? '';
+    b.classList.toggle('on', state.overview.group === g);
+    b.addEventListener('click', () => { state.overview.group = g; save(); renderGroupButtons(); renderOverviewTable(); });
+    bar.append(b);
+  }
 }
 
 function renderList(filter) {
   const q = filter.trim().toLowerCase();
-  const groups = [['Index', 'Indices'], ['Stock', 'Shares'], ['ETF', 'ETFs']];
   const ul = $('#instruments');
   ul.replaceChildren();
-  for (const [kind, title] of [...groups, [null, 'Other']]) {
-    const items = instruments.filter((i) => (kind ? i.kind === kind : !groups.some(([k]) => k === i.kind)))
+  for (const title of GROUPS) {
+    const items = instruments.filter((i) => (GROUPS.includes(i.group) ? i.group : 'Other') === title)
       .filter((i) => !q || i.name.toLowerCase().includes(q) || i.symbol.toLowerCase().includes(q));
     if (items.length === 0) continue;
     ul.append(Object.assign(document.createElement('li'), { className: 'head', textContent: title }));
@@ -236,6 +294,66 @@ function findInstrument(text) {
   return instruments.find((i) => i.symbol.toLowerCase() === q) ?? instruments.find((i) => i.name.toLowerCase() === q);
 }
 
+// ---- picture and print ----
+
+/** The chart as a canvas, black on white, with the instrument's name, period and date across the top. */
+async function picture() {
+  const range = view.chart.timeScale().getVisibleLogicalRange();
+  const dark = matchMedia('(prefers-color-scheme: dark)').matches;
+  const frame = () => new Promise((r) => requestAnimationFrame(r));
+  if (dark) {   // draw it again in the light colours
+    document.documentElement.classList.add('light');
+    render();
+    view.chart.timeScale().setVisibleLogicalRange(range);
+    await frame(); await frame();
+  }
+  try {
+    const shot = view.chart.takeScreenshot();
+    const k = shot.width / $('#chart').clientWidth;
+    const top = Math.round(44 * k);
+    const out = Object.assign(document.createElement('canvas'), { width: shot.width, height: shot.height + top });
+    const g = out.getContext('2d');
+    g.fillStyle = '#ffffff'; g.fillRect(0, 0, out.width, out.height);
+    g.fillStyle = '#1d2430';
+    g.font = `600 ${Math.round(18 * k)}px "Segoe UI", system-ui, sans-serif`;
+    const title = `${$('#name').textContent}  ${$('#symbol').textContent}`;
+    g.fillText(title, 12 * k, 28 * k);
+    const w = g.measureText(title).width;
+    g.font = `${Math.round(13 * k)}px "Segoe UI", system-ui, sans-serif`;
+    g.fillStyle = '#6b7480';
+    const period = { day: 'Daily', week: 'Weekly', month: 'Monthly' }[state.period];
+    const cmp = view.compare ? `, compared with ${state.compare.symbol}` : '';
+    g.fillText(`${period}${cmp}. ${$('#last').textContent}`, 12 * k + w + 16 * k, 28 * k);
+    g.drawImage(shot, 0, top);
+    return out;
+  } finally {
+    if (dark) {
+      document.documentElement.classList.remove('light');
+      const r = view.chart.timeScale().getVisibleLogicalRange();
+      render();
+      view.chart.timeScale().setVisibleLogicalRange(r ?? range);
+    }
+  }
+}
+
+async function savePicture() {
+  if (!view) return;
+  const canvas = await picture();
+  const a = document.createElement('a');
+  const last = bars[bars.length - 1]?.date ?? '';
+  a.download = `${$('#name').textContent} ${state.period} ${last}.png`.replace(/[\\/:*?"<>|^]/g, '');
+  a.href = canvas.toDataURL('image/png');
+  a.click();
+}
+
+async function printChart() {
+  if (!view) return;
+  const canvas = await picture();
+  const img = $('#print-image');
+  await new Promise((resolve) => { img.onload = resolve; img.src = canvas.toDataURL('image/png'); });
+  window.print();
+}
+
 // ---- today's bar ----
 
 function startLive() {
@@ -351,12 +469,18 @@ async function saveDrawings() {
 // ---- controls ----
 
 function bindControls() {
-  $('#search').addEventListener('input', (e) => renderList(e.target.value));
+  $('#search').addEventListener('input', (e) => { renderList(e.target.value); renderOverviewTable(); });
   $('#search').addEventListener('keydown', (e) => {
     if (e.key !== 'Enter') return;
-    const first = $('#instruments li.item');
-    if (first) open(first.dataset.symbol);
+    const first = state.tab === 'overview' ? $('#overview-table tbody tr') : $('#instruments li.item');
+    if (!first) return;
+    if (state.tab === 'overview') showTab('charts');
+    open(first.dataset.symbol);
   });
+  $$('[data-tab]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
+  renderGroupButtons();
+  $('#picture').addEventListener('click', () => savePicture().catch((e) => { $('#tool-hint').textContent = `The picture could not be made (${e.message}).`; }));
+  $('#print').addEventListener('click', () => printChart().catch((e) => { $('#tool-hint').textContent = `The chart could not be printed (${e.message}).`; }));
   $$('[data-period]').forEach((b) => {
     b.classList.toggle('on', b.dataset.period === state.period);
     b.addEventListener('click', () => {

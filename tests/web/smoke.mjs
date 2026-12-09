@@ -4,7 +4,8 @@
 //        node tests/web/smoke.mjs http://127.0.0.1:18732 /tmp/shots Prud
 // Checks: the page starts without errors; search opens an instrument; Week and the RSI/MACD panes render;
 // a Gann fan drawn on a low and a retracement are saved and come back after a reload; comparing with another
-// instrument draws its line from the main price at the first bar in view, and relative strength adds a pane. Screenshots for review.
+// instrument draws its line from the main price at the first bar in view, and relative strength adds a pane;
+// the overview sorts and a row opens its chart; Save picture downloads a PNG and Print puts it in the page. Screenshots for review.
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 const require = createRequire(import.meta.url);
@@ -107,6 +108,37 @@ if (Math.abs(based.line - based.close) > 1e-6 * based.close) fail(`compare line 
 await page.click('#compare-clear');
 await page.uncheck('#compare-rs');
 await page.waitForFunction(() => window.idsCharts.view && !window.idsCharts.view.compare);
+
+// the overview: sort by 1-year change, biggest first, and a row click opens that chart
+await page.click('[data-tab=overview]');
+await page.waitForSelector('#overview-table tbody tr');
+await page.click('#overview-table th[data-key=year]');
+const years = await page.$$eval('#overview-table tbody tr', (rows) => rows.map((r) => r.children[8].textContent));
+const nums = years.filter((y) => y !== '').map((y) => parseFloat(y));
+if (nums.some((y, i) => i > 0 && y > nums[i - 1])) fail(`overview not sorted by 1 year, biggest first: ${years}`);
+if (years.indexOf('') !== -1 && years.slice(years.indexOf('')).some((y) => y !== '')) fail('instruments without a 1-year change should come last');
+await page.screenshot({ path: `${out}/smoke-5-overview.png` });
+const rowSymbol = await page.getAttribute('#overview-table tbody tr:nth-child(2)', 'data-symbol');
+await page.click('#overview-table tbody tr:nth-child(2)');
+await page.waitForFunction((s) => document.querySelector('#symbol').textContent === s && window.idsCharts.view, rowSymbol);
+if (!(await page.isVisible('#chart'))) fail('a row click should show the chart');
+
+// save a picture (in dark colours on screen: the picture is black on white all the same), then print
+await page.emulateMedia({ colorScheme: 'dark' });
+await page.waitForTimeout(300);
+const [download] = await Promise.all([page.waitForEvent('download'), page.click('#picture')]);
+const file = `${out}/smoke-6-picture.png`;
+await download.saveAs(file);
+const { readFileSync } = await import('node:fs');
+const png = readFileSync(file);
+if (png.length < 10_000 || png.toString('latin1', 1, 4) !== 'PNG') fail(`the picture is not a PNG (${png.length} bytes)`);
+await page.evaluate(() => { window.printed = 0; window.print = () => { window.printed++; }; });
+await page.click('#print');
+await page.waitForFunction(() => window.printed === 1);
+if (!(await page.getAttribute('#print-image', 'src'))?.startsWith('data:image/png')) fail('print should put the picture in the page');
+await page.emulateMedia({ media: 'print' });
+await page.screenshot({ path: `${out}/smoke-7-print.png` });
+await page.emulateMedia({ media: 'screen', colorScheme: 'light' });
 
 await putDrawings(before);
 if (errors.length) fail('page errors: ' + errors.join(' | '));
