@@ -4,7 +4,8 @@ using AngleSharp.Html.Parser;
 
 namespace Ids.Core.Universe;
 
-/// <summary>An instrument the service keeps current. Kind: Index/Stock/ETF. Source: Index/FTSE100/FTSE250/ETF.</summary>
+/// <summary>An instrument the service keeps current. Kind: Index/Stock/ETF. Source: Index/FTSE100/FTSE250/ETF, or Former for a
+/// share no longer in either index.</summary>
 public sealed record UniverseEntry(string Symbol, string Name, string Kind, string Source);
 
 /// <summary>Reads the constituents table of an English Wikipedia FTSE index article.</summary>
@@ -116,7 +117,8 @@ public static class UniverseBuilder
         new("^FTMC", "FTSE 250 Index", "Index", "Index"),
     ];
 
-    /// <summary>Indices, FTSE 100, FTSE 250, ETFs, then earlier members no longer listed (leavers keep updating).</summary>
+    /// <summary>Indices, FTSE 100, FTSE 250, ETFs, then earlier members no longer listed: leavers keep updating, with
+    /// the source <c>Former</c> (no longer in either index).</summary>
     public static IReadOnlyList<UniverseEntry> Build(
         IReadOnlyList<(string Name, string Epic)> ftse100,
         IReadOnlyList<(string Name, string Epic)> ftse250,
@@ -131,7 +133,7 @@ public static class UniverseBuilder
         foreach (var (name, epic) in ftse100) Add(new(Epic.ToYahoo(epic), name, "Stock", "FTSE100"));
         foreach (var (name, epic) in ftse250) Add(new(Epic.ToYahoo(epic), name, "Stock", "FTSE250"));
         foreach (var e in etfs) Add(e);
-        foreach (var p in previous) Add(p);
+        foreach (var p in previous) Add(p.Kind == "Stock" ? p with { Source = "Former" } : p);
         return result;
     }
 }

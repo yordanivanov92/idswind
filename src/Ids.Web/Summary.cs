@@ -21,7 +21,7 @@ public static class Summary
         double close = (double)last.Close!.Value;
         double? Back(int n) => closed.Count > n ? Pct(close, (double)closed[^(n + 1)].Close!.Value) : null;
         var lastYearEnd = closed.LastOrDefault(b => b.Date.Year < last.Date.Year);
-        var year = bars.Where(b => b.Date > last.Date.AddDays(-365)).ToList();
+        var year = bars.Where(b => b.Date > last.Date.AddDays(-365) && b.Date <= last.Date).ToList();
         decimal high = year.Max(b => b.High), low = year.Min(b => b.Low);
         double? Sma(int n) => closed.Count >= n ? closed.TakeLast(n).Average(b => (double)b.Close!.Value) : null;
         var withVolume = bars.Where(b => b.Volume is > 0).ToList();

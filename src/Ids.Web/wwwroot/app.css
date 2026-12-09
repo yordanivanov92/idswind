@@ -74,9 +74,17 @@ body.overview aside, body.overview main, body.overview .chart-only { display: no
 #title .actions { margin-left: auto; display: inline-flex; gap: 6px; }
 #title .actions button { border: 1px solid var(--line); border-radius: 6px; padding: 3px 10px; }
 #print-image { display: none; }
+body:not(.printing) #print-image { display: none !important; }
 @media print {
   @page { size: landscape; margin: 10mm; }
-  body { display: block; height: auto; background: #fff; }
-  body > * { display: none !important; }
-  #print-image { display: block !important; width: 100%; }
+  /* from the browser's menu: the chart (or the overview) as on screen, without the controls */
+  body { display: block; height: auto; }
+  header, aside, #toolbar, #title .actions, #overview .bar, #empty { display: none !important; }
+  main { display: block; }
+  #chart { height: 170mm; }
+  #overview .scroll { overflow: visible; }
+  /* from the Print button: only the picture it made, black on white */
+  body.printing { background: #fff; }
+  body.printing > * { display: none !important; }
+  body.printing #print-image { display: block !important; width: 100%; }
 }

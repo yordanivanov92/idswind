@@ -166,7 +166,11 @@ async function open(symbol) {
   startLive();
 }
 
-async function reloadBars() {
+/** The bars again (another period, or another instrument to compare with); <keepRange>: the same dates stay in view. */
+async function reloadBars(keepRange = false) {
+  // still loading another instrument: load all of it, so its drawings and analyses are not left on these bars
+  if (shownSymbol !== state.symbol) return open(state.symbol);
+  const range = keepRange ? view?.chart.timeScale().getVisibleLogicalRange() : null;
   const mine = ++loadNo;
   clearInterval(liveTimer);
   const answers = await Promise.all([api(`/api/bars/${encodeURIComponent(state.symbol)}?period=${state.period}`), fetchCompare()]);
@@ -175,6 +179,7 @@ async function reloadBars() {
   today = null;
   $('#fan-scale').value = suggestScale(bars);
   render();
+  if (range) view?.chart.timeScale().setVisibleLogicalRange(range);
   startLive();
 }
 
@@ -245,6 +250,7 @@ function addCompare() {
   let from = -1, queued = false;
   const rebase = () => {
     queued = false;
+    if (view?.chart !== chart) return;   // the chart was drawn again meanwhile
     const range = chart.timeScale().getVisibleLogicalRange();
     const first = bars[Math.max(0, Math.min(bars.length - 1, Math.ceil(range?.from ?? 0)))].date;
     let i = dates.findIndex((d) => d >= first);
@@ -276,16 +282,7 @@ function updateCompareControls(aligned) {
 function setCompare(symbol) {
   state.compare.symbol = symbol;
   save();
-  const mine = ++loadNo;
-  clearInterval(liveTimer);
-  fetchCompare().then((b) => {
-    if (mine !== loadNo) return;
-    compareBars = b;
-    const range = view?.chart.timeScale().getVisibleLogicalRange();
-    render();
-    if (range) view?.chart.timeScale().setVisibleLogicalRange(range);
-    startLive();
-  });
+  reloadBars(true);
 }
 
 /** An instrument from what was typed: its symbol or its name, in any case. */
@@ -296,7 +293,7 @@ function findInstrument(text) {
 
 // ---- picture and print ----
 
-/** The chart as a canvas, black on white, with the instrument's name, period and date across the top. */
+/** The chart as a canvas, in light colours, with the instrument's name, period and date across the top. */
 async function picture() {
   const range = view.chart.timeScale().getVisibleLogicalRange();
   const dark = matchMedia('(prefers-color-scheme: dark)').matches;
@@ -351,6 +348,8 @@ async function printChart() {
   const canvas = await picture();
   const img = $('#print-image');
   await new Promise((resolve) => { img.onload = resolve; img.src = canvas.toDataURL('image/png'); });
+  // the print shows only this picture; printing from the browser's menu instead prints the page as it is
+  document.body.classList.add('printing');
   window.print();
 }
 
@@ -480,6 +479,7 @@ function bindControls() {
   $$('[data-tab]').forEach((b) => b.addEventListener('click', () => showTab(b.dataset.tab)));
   renderGroupButtons();
   $('#picture').addEventListener('click', () => savePicture().catch((e) => { $('#tool-hint').textContent = `The picture could not be made (${e.message}).`; }));
+  window.addEventListener('afterprint', () => document.body.classList.remove('printing'));
   $('#print').addEventListener('click', () => printChart().catch((e) => { $('#tool-hint').textContent = `The chart could not be printed (${e.message}).`; }));
   $$('[data-period]').forEach((b) => {
     b.classList.toggle('on', b.dataset.period === state.period);

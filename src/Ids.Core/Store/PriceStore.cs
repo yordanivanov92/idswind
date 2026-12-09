@@ -162,6 +162,9 @@ public sealed class PriceStore : IDisposable
 
     // ---- meta ----
 
+    /// <summary>Changes whenever another connection (the price service) commits to the store.</summary>
+    public long DataVersion() => Query("PRAGMA data_version", r => r.GetInt64(0)).Single();
+
     public string? GetMeta(string key) =>
         Query("SELECT value FROM meta WHERE key=$k", r => r.GetString(0), ("$k", key)).SingleOrDefault();
 

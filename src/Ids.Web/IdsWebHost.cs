@@ -75,21 +75,21 @@ public static class IdsWebHost
                 .ToList();
         }));
 
-        // The overview: computed from the last 420 days of every instrument's store prices, cached until the store has
-        // a newer day or other held days.
-        (string Key, List<SummaryRow> Rows)? summaryCache = null;
+        // The overview: computed from the last 420 days of every followed instrument's store prices, cached until the
+        // price service next writes to the store (new days, corrections, held days, names or the constituent list).
+        (long Version, List<SummaryRow> Rows)? summaryCache = null;
         app.MapGet("/api/summary", () => store.Use(s =>
         {
-            var instruments = s.GetInstruments();
-            var key = string.Join(",", instruments.Select(i => $"{i.Symbol}:{s.GetLastDailyDate(i.Symbol)}:{s.GetHeldDays(i.Symbol).Count}"));
-            if (summaryCache is { } c && c.Key == key) return c.Rows;
+            var version = s.DataVersion();
+            if (summaryCache is { } c && c.Version == version) return c.Rows;
+            var instruments = s.GetInstruments().Where(i => i.Active).ToList();
             var sources = Groups.FromStore(s);
             var rows = instruments.Select(i =>
             {
                 var from = (s.GetLastDailyDate(i.Symbol) ?? DateOnly.FromDateTime(DateTime.UtcNow)).AddDays(-420);
                 return Summary.For(i, Groups.Of(i, sources), PriceSeries.Recent(s, i, from));
             }).OrderBy(r => r.Name, StringComparer.OrdinalIgnoreCase).ToList();
-            summaryCache = (key, rows);
+            summaryCache = (version, rows);
             return rows;
         }));
 

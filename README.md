@@ -39,7 +39,7 @@ everyday use, the data and troubleshooting.
   - A market overview (IDS's *General Summaries*): changes over a day to a year, 52-week range,
     RSI, averages and volume, sortable and filtered by group (Indices, FTSE 100, FTSE 250, ETFs).
   - Compare with another instrument, and relative strength (IDS's *Comparative* and *Relative*).
-  - Save picture (PNG) and print, black on white.
+  - Save picture (PNG) and print, on a white background.
   - Design: [`2026-12-09-modern-app-design.md`](docs/superpowers/specs/2026-12-09-modern-app-design.md),
     [milestone 2](docs/superpowers/specs/2026-12-09-modern-app-m2-design.md).
 

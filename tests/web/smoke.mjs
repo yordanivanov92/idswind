@@ -138,6 +138,12 @@ await page.waitForFunction(() => window.printed === 1);
 if (!(await page.getAttribute('#print-image', 'src'))?.startsWith('data:image/png')) fail('print should put the picture in the page');
 await page.emulateMedia({ media: 'print' });
 await page.screenshot({ path: `${out}/smoke-7-print.png` });
+if (await page.isVisible('#chart')) fail('the Print button should print only its picture');
+// printing from the browser's menu: the chart as on screen, without the controls
+await page.evaluate(() => window.dispatchEvent(new Event('afterprint')));
+if (!(await page.isVisible('#chart')) || await page.isVisible('header') || await page.isVisible('#print-image'))
+  fail('printing from the browser menu should show the chart and nothing else');
+await page.screenshot({ path: `${out}/smoke-8-browser-print.png` });
 await page.emulateMedia({ media: 'screen', colorScheme: 'light' });
 
 await putDrawings(before);

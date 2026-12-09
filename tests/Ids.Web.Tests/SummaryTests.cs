@@ -57,6 +57,15 @@ public sealed class SummaryTests : IAsyncDisposable
     }
 
     [Fact]
+    public void The_52_week_range_ends_on_the_last_close()
+    {
+        var bars = Rising(60);
+        bars.Add(new Bar(bars[^1].Date.AddDays(3), 500m, 900m, 100m, null, null));   // today, no close yet
+        var r = Summary.For(Barc, "FTSE 100", bars);
+        Assert.Equal((160m, 99m), (r.High52!.Value, r.Low52!.Value));
+    }
+
+    [Fact]
     public void Rsi_matches_wilder()
     {
         decimal[] closes = [44.34m, 44.09m, 44.15m, 43.61m, 44.33m, 44.83m, 45.10m, 45.42m, 45.84m, 46.08m, 45.89m, 46.03m, 45.61m, 46.28m, 46.28m];
@@ -113,6 +122,34 @@ public sealed class SummaryTests : IAsyncDisposable
         Assert.Equal("FTSE 100", barc.GetProperty("group").GetString());
         Assert.Equal("2026-03-31", barc.GetProperty("date").GetString());
         Assert.Equal(JsonValueKind.Null, rows.Single(r => r.GetProperty("symbol").GetString() == "ISF.L").GetProperty("close").ValueKind);
+    }
+
+    [Fact]
+    public async Task Summary_follows_revised_prices_and_group_changes_on_the_same_day()
+    {
+        Universe("""[{"Symbol":"BARC.L","Name":"Barclays","Kind":"Stock","Source":"FTSE100"}]""");
+        var http = await _site.StartAsync();
+        JsonElement Barc(List<JsonElement> rows) => rows.Single(r => r.GetProperty("symbol").GetString() == "BARC.L");
+        var before = Barc((await http.GetFromJsonAsync<List<JsonElement>>("/api/summary"))!);
+        using (var store = _site.OpenStore())   // the price service: a correction to the last day, and a relegation
+        {
+            store.UpsertDailyBars("BARC.L", [new DailyBar(new DateOnly(2026, 3, 31), 100, 120, 90, 777, 1000)]);
+            store.SetMeta("universe.last", """[{"Symbol":"BARC.L","Name":"Barclays","Kind":"Stock","Source":"FTSE250"}]""");
+        }
+        var after = Barc((await http.GetFromJsonAsync<List<JsonElement>>("/api/summary"))!);
+        Assert.NotEqual(777m, before.GetProperty("close").GetDecimal());
+        Assert.Equal((777m, "FTSE 250"), (after.GetProperty("close").GetDecimal(), after.GetProperty("group").GetString()));
+    }
+
+    [Fact]
+    public async Task Summary_leaves_out_instruments_no_longer_followed()
+    {
+        Universe(null);
+        using (var store = _site.OpenStore())
+            store.UpsertInstrument(new Instrument("GONE.L", "Delisted", "Stock", "GBp", null, null, false));
+        var http = await _site.StartAsync();
+        var rows = (await http.GetFromJsonAsync<List<JsonElement>>("/api/summary"))!;
+        Assert.DoesNotContain(rows, r => r.GetProperty("symbol").GetString() == "GONE.L");
     }
 
     [Fact]

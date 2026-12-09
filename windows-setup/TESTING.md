@@ -116,7 +116,7 @@ data ever gets into a bad state (see the end of this page).
     - Click **Save picture** (a PNG in Downloads) and **Print** (print to PDF is fine).
     - **Expected:** the same prices as IDS Charting, back to IDS Charting's first year for shares
       IDS had, and the saved analysis drawn the same way. The overview's closes match the
-      charts; the picture and the print are black on white.
+      charts; the picture and the print have a white background.
     - **Send me:** screenshots of anything that looks different from IDS Charting, and what you
       would like IDS Charts to do next.
 

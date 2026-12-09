@@ -58,7 +58,8 @@ public class UniverseTests
         Assert.Equal(new[] { "^FTSE", "^FTMC", "BARC.L", "BT-A.L", "FOUR.L", "ISF.L", "OLD.L" }, u.Select(x => x.Symbol));
         Assert.Equal(new UniverseEntry("FOUR.L", "4imprint", "Stock", "FTSE250"), u.Single(x => x.Symbol == "FOUR.L"));
         Assert.Equal("FTSE100", u.Single(x => x.Symbol == "BARC.L").Source);
-        Assert.Equal(new UniverseEntry("OLD.L", "Old Leaver", "Stock", "FTSE250"), u.Single(x => x.Symbol == "OLD.L"));
+        // a leaver keeps updating, but is no longer in either index (IDS Charts lists it under Other)
+        Assert.Equal(new UniverseEntry("OLD.L", "Old Leaver", "Stock", "Former"), u.Single(x => x.Symbol == "OLD.L"));
     }
 
     [Fact]

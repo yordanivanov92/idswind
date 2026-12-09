@@ -178,7 +178,8 @@ runs on your own PC: nothing goes over the internet, and it works only while IDS
 or with **IDS Charts** in the Start menu.
 
 - **Instruments:** the list on the left is in groups: *Indices*, *FTSE 100*, *FTSE 250*, *ETFs*,
-  and *Other* (shares no longer in either index). Type part of a name or symbol in the box at the
+  and *Other*: shares no longer in either index, or not checked yet (the index lists are checked
+  once a week, so a share that leaves an index moves to *Other* within a week). Type part of a name or symbol in the box at the
   top.
 - **Overview** (the tab at the top left): one line per instrument, like IDS Charting's *General
   Summaries*. It shows:
@@ -213,8 +214,11 @@ or with **IDS Charts** in the Start menu.
   *Relative* chart) for a pane underneath with the ratio of the two: rising means the chart's
   instrument is doing better. **×** stops comparing.
 - **Save picture** and **Print** (top right of the chart): a picture (PNG, in your Downloads) or a
-  print of the chart as it is on screen, with its name, period and last price. Both are black on
-  white, even when Windows is in dark mode.
+  print of the chart as it is on screen, with its name, period and last price. Both have a white
+  background, even when Windows is in dark mode. In dark mode the chart is drawn again for a
+  moment to make them, so a price scale or pane size you changed by dragging goes back to normal.
+  Printing from the browser's own menu (Ctrl+P) prints the chart, or the overview, as it is on
+  screen.
 - **Your saved IDS analyses** are listed at the bottom left. Tick one to draw it on the chart, with
   its anchor points, angles, percentage lines, retracements and notes. They are drawn from the
   same saved analyses as in IDS Charting, and are not changed. Time cycles are drawn dashed: their
