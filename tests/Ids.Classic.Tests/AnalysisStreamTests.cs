@@ -119,4 +119,34 @@ public class AnalysisStreamTests
         var r = AnalysisStream.Rescale(s, (decimal)ratio)!;
         Assert.Equal((periods, scaled), (I32(r, at["angle"]), I32(r, at["angle"] + 4)));
     }
+
+    [Fact]
+    public void Decode_reads_every_object_of_the_sample()
+    {
+        var d = AnalysisStream.Decode(Sample().Stream);
+        Assert.NotNull(d);
+        Assert.Equal(1, d!.Period);
+        Assert.Equal(488.5, d.ReferencePrice);
+        Assert.Equal(AnalysisStream.FromDelphi(37332), d.DisplayUpto);
+        var a = Assert.Single(d.Anchors);
+        Assert.Equal((AnalysisStream.FromDelphi(37155), 503.0), (a.Date, a.Price));
+        Assert.Equal(new AngleDrawing(1, 24, 3, null), Assert.Single(a.Angles));
+        Assert.Equal(new PercentDrawing(12.5, null), Assert.Single(a.Percents));
+        Assert.Equal(new RetraceDrawing(0.5, 628, 835.25), Assert.Single(a.Retraces));
+        Assert.Empty(a.Cycles);
+        var n = Assert.Single(d.Notes);
+        Assert.Equal((AnalysisStream.FromDelphi(36712), 29.2), (n.Date, n.Price));
+        Assert.Equal(["Stop Loss 29.2", "G4"], n.Lines);
+    }
+
+    [Fact]
+    public void Decode_refuses_what_rescale_refuses()
+    {
+        Assert.Null(AnalysisStream.Decode(Sample(anchorKind: 0).Stream));
+        Assert.Null(AnalysisStream.Decode([.. Sample().Stream, 0]));
+    }
+
+    [Fact]
+    public void Delphi_dates_count_days_from_30_December_1899() =>
+        Assert.Equal(new DateOnly(2001, 9, 21), AnalysisStream.FromDelphi(37155));
 }

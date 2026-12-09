@@ -80,3 +80,27 @@ public sealed class FakeIds : IClassicDatabase
 
 public sealed record BarDto(string Date, decimal? Open, decimal High, decimal Low, decimal? Close, long? Volume);
 public sealed record InstrumentDto(string Symbol, string Name, string Kind, string Currency, string? IdsKey, string? First, string? Last);
+
+/// <summary>A minimal saved-analysis stream (spike S5 layout): one anchor at <paramref name="price"/> with a 24x1 angle.</summary>
+public static class StreamBuilder
+{
+    public static byte[] OneAnchor(double anchorDay, double price, bool broken = false)
+    {
+        var b = new List<byte>();
+        void U8(int v) => b.Add((byte)v);
+        void U16(int v) { U8(v); U8(v >> 8); }
+        void I32(int v) => b.AddRange(BitConverter.GetBytes(v));
+        void F64(double v) => b.AddRange(BitConverter.GetBytes(v));
+        U16(300); U8(1); U16(200); U16(0); F64(37332); F64(25.0); U8(1); F64(price); F64(37428);
+        U8(7); b.AddRange("LO,0001"u8.ToArray());
+        U16(0xc8); U16(1); U16(8); U16(8);
+        U8(0xcc); U8(0); U8(0); U8(broken ? 0 : 3); F64(anchorDay); F64(price);
+        U16(0xc8); U16(1); U16(4); U16(4);
+        U8(0xca); U8(0); U8(1); U8(1); U8(2); F64(0); U16(0); I32(1); I32(24); U8(3);
+        U8(0);
+        U8(0);
+        return b.ToArray();
+    }
+}
+
+public sealed record AnalysisDto(int Window, string? Folder, string? Title, string? Description, string? Saved, Ids.Classic.Analyses.AnalysisDrawing? Drawing);

@@ -19,6 +19,9 @@ public interface IClassicDatabase : IDisposable
     /// <summary>Rewrites an existing instrument's History row and price blocks.</summary>
     void UpdatePrices(ClassicHistoryRow history, ClassicDataRow data);
 
+    /// <summary>The "Analysed" tree's folders (Private.V20\folders.DB): key → name.</summary>
+    IReadOnlyDictionary<short, string> Folders();
+
     /// <summary>The saved analyses of one instrument (Private.V20\Analysis.DB).</summary>
     IReadOnlyList<ClassicAnalysisRow> AnalysesFor(string market);
 

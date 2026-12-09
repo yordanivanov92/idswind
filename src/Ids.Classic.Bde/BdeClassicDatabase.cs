@@ -91,6 +91,7 @@ public sealed class BdeClassicDatabase : IClassicDatabase
     }
 
     public IReadOnlyList<ClassicAnalysisRow> AnalysesFor(string market) => _snapshot.AnalysesFor(market);
+    public IReadOnlyDictionary<short, string> Folders() => _snapshot.Folders();
 
     /// <summary>Only the stream changes: Modified, title and description stay, so the client's analysis list looks
     /// as before.</summary>

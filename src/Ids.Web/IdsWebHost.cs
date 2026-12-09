@@ -1,4 +1,5 @@
 using System.Net;
+using Ids.Classic.Analyses;
 using Ids.Classic.Db;
 using Ids.Core.Model;
 using Ids.Core.Store;
@@ -55,12 +56,27 @@ public static class IdsWebHost
                 : Results.Ok(PriceSeries.Aggregate(PriceSeries.Daily(s, ids?.Current(), i), p)));
         });
 
+        app.MapGet("/api/analyses/{symbol}", (string symbol) => store.Use(s =>
+        {
+            if (Find(s, symbol) is not { } i) return Results.NotFound();
+            if (i.IdsKey is not { } key || ids?.Current() is not { } classic) return Results.Ok(Array.Empty<AnalysisItem>());
+            var folders = classic.Folders();
+            return Results.Ok(classic.AnalysesFor(key)
+                .OrderBy(a => a.WindowNo)
+                .Select(a => new AnalysisItem(a.WindowNo, folders.GetValueOrDefault(a.FolderKey), a.Title, a.Description,
+                    a.Modified is { } m ? DateOnly.FromDateTime(m) : null, AnalysisStream.Decode(a.Stream)))
+                .ToList());
+        }));
+
         await app.StartAsync(ct);
         return app;
     }
 
     internal static Instrument? Find(PriceStore s, string symbol) =>
         s.GetInstruments().FirstOrDefault(i => i.Symbol.Equals(symbol, StringComparison.OrdinalIgnoreCase));
+
+    /// <summary>A saved IDS analysis; <c>Drawing</c> is null when it cannot be decoded (shown as "cannot be shown").</summary>
+    public sealed record AnalysisItem(int Window, string? Folder, string? Title, string? Description, DateOnly? Saved, AnalysisDrawing? Drawing);
 
     public sealed record InstrumentInfo(string Symbol, string Name, string Kind, string Currency, string? IdsKey, DateOnly? First, DateOnly? Last);
 }

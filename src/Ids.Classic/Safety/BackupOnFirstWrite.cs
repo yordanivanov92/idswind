@@ -32,6 +32,7 @@ public sealed class BackupOnFirstWrite(IClassicDatabase inner, Func<string> back
     }
 
     public IReadOnlyList<ClassicAnalysisRow> AnalysesFor(string market) => inner.AnalysesFor(market);
+    public IReadOnlyDictionary<short, string> Folders() => inner.Folders();
 
     public bool UpdateAnalysis(ClassicAnalysisRow analysis, byte[] stream)
     {

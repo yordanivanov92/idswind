@@ -59,6 +59,8 @@ public sealed class FakeClassicDatabase : IClassicDatabase
         Inserts++;
     }
 
+    public IReadOnlyDictionary<short, string> Folders() => new Dictionary<short, string>();
+
     public IReadOnlyList<ClassicAnalysisRow> AnalysesFor(string market) =>
         Analyses.Where(a => a.IdsKey.Equals(market, StringComparison.OrdinalIgnoreCase)).ToList();
 
