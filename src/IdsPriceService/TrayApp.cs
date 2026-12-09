@@ -336,6 +336,7 @@ internal sealed class TrayApp : ApplicationContext
     // ---- IDS Charts ----
 
     private Microsoft.AspNetCore.Builder.WebApplication? _web;
+    private bool _chartsFailed;
 
     /// <summary>IDS Charts (phase B) on 127.0.0.1; a failure is logged and the rest of the service carries on.</summary>
     private async Task StartChartsAsync()
@@ -343,11 +344,12 @@ internal sealed class TrayApp : ApplicationContext
         try
         {
             _web = await Ids.Web.IdsWebHost.StartAsync(new Ids.Web.WebOptions(_paths.Store, _settings.IdsFolder, _settings.WebPort,
-                (symbol, ct) => _cache.GetAsync(symbol, ct)), _stop.Token);
+                (symbol, ct) => _cache.GetAsync(symbol, ct), Log: _log), _stop.Token);
             _log.LogInformation("IDS Charts on {Url}", ChartsUrl);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
+            _chartsFailed = true;
             _log.LogError(e, "IDS Charts could not start on port {Port}", _settings.WebPort);
         }
     }
@@ -358,7 +360,9 @@ internal sealed class TrayApp : ApplicationContext
     {
         if (_web is null)
         {
-            Balloon("IDS Charts", $"IDS Charts is not running (port {_settings.WebPort} may be in use). Open the log for details.", ToolTipIcon.Warning);
+            Balloon("IDS Charts", _chartsFailed
+                ? $"IDS Charts could not start (port {_settings.WebPort} may be in use). Open the log for details."
+                : "IDS Charts is still starting: try again in a moment.", ToolTipIcon.Warning);
             return;
         }
         Process.Start(new ProcessStartInfo(ChartsUrl) { UseShellExecute = true });
@@ -455,6 +459,7 @@ internal sealed class TrayApp : ApplicationContext
         {
             SystemEvents.SessionEnding -= OnSessionEnding;
             _exitSignal?.Dispose();
+            try { _web?.DisposeAsync().AsTask().Wait(TimeSpan.FromSeconds(2)); } catch (AggregateException) { }
             _stop.Cancel();
             _icon.Dispose();
             _scheduleTimer.Dispose();

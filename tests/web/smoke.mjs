@@ -9,7 +9,8 @@ import { execSync } from 'node:child_process';
 const require = createRequire(import.meta.url);
 const { chromium } = require(require.resolve('playwright', { paths: [execSync('npm root -g').toString().trim()] }));
 
-const [url = 'http://127.0.0.1:18732', out = '.', search = 'FTSE 100'] = process.argv.slice(2);
+const [url, out = '.', search = 'FTSE 100'] = process.argv.slice(2);
+if (!url) { console.error('usage: node tests/web/smoke.mjs <url of IdsTool web> [out folder] [search text]'); process.exit(2); }
 const fail = (m) => { console.error('FAIL: ' + m); process.exit(1); };
 
 const browser = await chromium.launch();
@@ -28,11 +29,12 @@ await page.waitForFunction(() => window.idsCharts.view !== null);
 const name = await page.textContent('#name');
 console.log('opened', name);
 
-// start clean for this instrument
-await page.evaluate(async () => {
-  const s = document.querySelector('#symbol').textContent;
-  await fetch(`/api/drawings/${encodeURIComponent(s)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: '[]' });
-});
+// start clean for this instrument; whatever drawings it had are put back at the end
+const symbol = await page.textContent('#symbol');
+const before = await page.evaluate(async (s) => (await fetch(`/api/drawings/${encodeURIComponent(s)}`)).text(), symbol);
+const putDrawings = (json) => page.evaluate(async ({ s, json }) =>
+  fetch(`/api/drawings/${encodeURIComponent(s)}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: json }), { s: symbol, json });
+await putDrawings('[]');
 await page.reload();
 await page.waitForFunction(() => window.idsCharts.view !== null);
 
@@ -82,6 +84,7 @@ const fan = await page.evaluate(() => window.idsCharts.drawings[0]);
 if (fan.dir !== 1) fail('a fan drawn on a low should run upwards');
 await page.screenshot({ path: `${out}/smoke-3-after-reload.png` });
 
+await putDrawings(before);
 if (errors.length) fail('page errors: ' + errors.join(' | '));
 await browser.close();
 console.log('PASS');

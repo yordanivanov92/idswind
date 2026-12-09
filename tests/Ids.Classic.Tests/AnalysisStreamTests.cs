@@ -149,4 +149,13 @@ public class AnalysisStreamTests
     [Fact]
     public void Delphi_dates_count_days_from_30_December_1899() =>
         Assert.Equal(new DateOnly(2001, 9, 21), AnalysisStream.FromDelphi(37155));
+
+    [Fact]
+    public void A_stream_holding_an_invalid_number_does_not_decode_but_still_rescales()
+    {
+        var (s, at) = Sample();
+        BinaryPrimitives.WriteDoubleLittleEndian(s.AsSpan(at["percent"]), double.NaN);
+        Assert.Null(AnalysisStream.Decode(s));
+        Assert.NotNull(AnalysisStream.Rescale(s, 0.8m));   // fix B does not depend on the drawing's values
+    }
 }

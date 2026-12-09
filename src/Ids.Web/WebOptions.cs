@@ -9,13 +9,15 @@ namespace Ids.Web;
 /// <param name="LiveQuote">Today's quote for a symbol (the tray app's live-quote cache); null = no live bar.</param>
 /// <param name="Classic">IDS Charting's tables given directly (tests); otherwise read from <paramref name="IdsFolder"/>.</param>
 /// <param name="DrawingsPath">The app's own drawings; by default drawings.db next to the store.</param>
+/// <param name="Log">Where problems are written (the tray app's log); none by default.</param>
 public sealed record WebOptions(
     string StorePath,
     string? IdsFolder = null,
     int Port = WebOptions.DefaultPort,
     Func<string, CancellationToken, Task<Quote?>>? LiveQuote = null,
     IClassicDatabase? Classic = null,
-    string? DrawingsPath = null)
+    string? DrawingsPath = null,
+    Microsoft.Extensions.Logging.ILogger? Log = null)
 {
     public const int DefaultPort = 18732;
 }

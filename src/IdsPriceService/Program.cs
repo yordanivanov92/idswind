@@ -14,16 +14,6 @@ internal static class Program
     private static Version? InstalledVersion(InstallPaths p) =>
         File.Exists(p.Exe) && Version.TryParse(FileVersionInfo.GetVersionInfo(p.Exe).FileVersion, out var v) ? v : null;
 
-    /// <summary>
-    /// One file for everything (setup spec 6.5):
-    /// <list type="bullet">
-    /// <item>run from the installed folder with no arguments: the tray app (one per user);</item>
-    /// <item>run from anywhere else: the setup window (install, repair, or "a newer version is installed");</item>
-    /// <item><c>--setup-machine &lt;logs&gt;</c>: the elevated machine part of setup;</item>
-    /// <item><c>--uninstall</c>: Settings → Apps → Uninstall;</item>
-    /// <item><c>--install</c>: only the Price Tails settings and autostart (used by the bench scripts).</item>
-    /// </list>
-    /// </summary>
     /// <summary>The "IDS Charts" shortcut: starts IDS Price Service if it is not running, then opens the charts.</summary>
     private static int OpenCharts(InstallPaths installed, ServiceSettings settings, ILogger log)
     {
@@ -55,6 +45,17 @@ internal static class Program
         catch (Exception) { return false; }
     }
 
+    /// <summary>
+    /// One file for everything (setup spec 6.5):
+    /// <list type="bullet">
+    /// <item>run from the installed folder with no arguments: the tray app (one per user);</item>
+    /// <item>run from anywhere else: the setup window (install, repair, or "a newer version is installed");</item>
+    /// <item><c>--setup-machine &lt;logs&gt;</c>: the elevated machine part of setup;</item>
+    /// <item><c>--uninstall</c>: Settings → Apps → Uninstall;</item>
+    /// <item><c>--charts</c>: the IDS Charts shortcut (starts the tray app if needed, then opens the browser);</item>
+    /// <item><c>--install</c>: only the Price Tails settings and autostart (used by the bench scripts).</item>
+    /// </list>
+    /// </summary>
     [STAThread]
     private static int Main(string[] args)
     {

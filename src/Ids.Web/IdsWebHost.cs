@@ -20,6 +20,8 @@ public static class IdsWebHost
 
     public static async Task<WebApplication> StartAsync(WebOptions o, CancellationToken ct)
     {
+        if (!File.Exists(o.StorePath)) throw new FileNotFoundException($"no price store at {o.StorePath}", o.StorePath);
+        var log = o.Log ?? Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance;
         var builder = WebApplication.CreateSlimBuilder();
         builder.Logging.ClearProviders();
         builder.WebHost.ConfigureKestrel(k => k.Listen(IPAddress.Loopback, o.Port));
@@ -27,8 +29,31 @@ public static class IdsWebHost
             System.Text.Json.Serialization.JsonIgnoreCondition.Never);
         var app = builder.Build();
 
+        // Only this PC's own names: a page on another site that rebinds its DNS to 127.0.0.1 is refused.
+        app.Use(async (ctx, next) =>
+        {
+            var host = ctx.Request.Host.Host;
+            if (host is not ("127.0.0.1" or "localhost" or "[::1]"))
+            {
+                ctx.Response.StatusCode = StatusCodes.Status400BadRequest;
+                return;
+            }
+            ctx.Response.Headers["X-Frame-Options"] = "DENY";
+            await next();
+        });
+        // Anything unexpected is logged (Export logs then has it) and answered with 500.
+        app.Use(async (ctx, next) =>
+        {
+            try { await next(); }
+            catch (Exception e) when (!ctx.RequestAborted.IsCancellationRequested)
+            {
+                log.LogError(e, "IDS Charts: {Path} failed", ctx.Request.Path);
+                if (!ctx.Response.HasStarted) ctx.Response.StatusCode = StatusCodes.Status500InternalServerError;
+            }
+        });
+
         var store = new StoreAccess(o.StorePath);
-        var ids = o.Classic is not null ? new ClassicAccess(o.Classic) : o.IdsFolder is { } folder ? new ClassicAccess(folder) : null;
+        var ids = o.Classic is not null ? new ClassicAccess(o.Classic, log) : o.IdsFolder is { } folder ? new ClassicAccess(folder, log) : null;
         var drawings = new DrawingsStore(o.DrawingsPath ?? Path.Combine(Path.GetDirectoryName(Path.GetFullPath(o.StorePath))!, "drawings.db"));
         app.Lifetime.ApplicationStopped.Register(() => { store.Dispose(); ids?.Dispose(); drawings.Dispose(); });
 
@@ -38,7 +63,7 @@ public static class IdsWebHost
 
         app.MapGet("/api/instruments", (string? q) => store.Use(s =>
         {
-            var classic = ids?.Current();
+            var classic = ids?.Guard(c => { c.AllHistory(); return c; }, null);
             return s.GetInstruments()
                 .Where(i => string.IsNullOrWhiteSpace(q) || i.Symbol.Contains(q.Trim(), StringComparison.OrdinalIgnoreCase)
                     || i.Name.Contains(q.Trim(), StringComparison.OrdinalIgnoreCase))
@@ -54,19 +79,22 @@ public static class IdsWebHost
             var p = period?.ToLowerInvariant() switch { "week" => Period.Week, "month" => Period.Month, _ => Period.Day };
             return store.Use(s => Find(s, symbol) is not { } i
                 ? Results.NotFound()
-                : Results.Ok(PriceSeries.Aggregate(PriceSeries.Daily(s, ids?.Current(), i), p)));
+                : Results.Ok(PriceSeries.Aggregate(ids?.Guard(c => PriceSeries.Daily(s, c, i), null) ?? PriceSeries.Daily(s, null, i), p)));
         });
 
         app.MapGet("/api/analyses/{symbol}", (string symbol) => store.Use(s =>
         {
             if (Find(s, symbol) is not { } i) return Results.NotFound();
-            if (i.IdsKey is not { } key || ids?.Current() is not { } classic) return Results.Ok(Array.Empty<AnalysisItem>());
-            var folders = classic.Folders();
-            return Results.Ok(classic.AnalysesFor(key)
-                .OrderBy(a => a.WindowNo)
-                .Select(a => new AnalysisItem(a.WindowNo, folders.GetValueOrDefault(a.FolderKey), a.Title, a.Description,
-                    a.Modified is { } m ? DateOnly.FromDateTime(m) : null, AnalysisStream.Decode(a.Stream)))
-                .ToList());
+            if (i.IdsKey is not { } key || ids is null) return Results.Ok(Array.Empty<AnalysisItem>());
+            return Results.Ok(ids.Guard(classic =>
+            {
+                var folders = classic.Folders();
+                return classic.AnalysesFor(key)
+                    .OrderBy(a => a.WindowNo)
+                    .Select(a => new AnalysisItem(a.WindowNo, folders.GetValueOrDefault(a.FolderKey), a.Title, a.Description,
+                        a.Modified is { } m ? DateOnly.FromDateTime(m) : null, AnalysisStream.Decode(a.Stream)))
+                    .ToList();
+            }, []) ?? []);
         }));
 
         app.MapGet("/api/drawings/{symbol}", (string symbol) =>
@@ -98,7 +126,7 @@ public static class IdsWebHost
             if (o.LiveQuote is null) return Results.NoContent();
             Quote? q;
             try { q = await o.LiveQuote(i.Symbol, token); }
-            catch (Exception e) when (e is not OperationCanceledException) { return Results.NoContent(); }
+            catch (Exception) when (!token.IsCancellationRequested) { return Results.NoContent(); }   // incl. the quote's own timeout
             var today = Ids.Core.Time.LondonCalendar.ToLondonDate(DateTimeOffset.UtcNow);
             if (q is null || Ids.Core.Time.LondonCalendar.ToLondonDate(q.Time) != today) return Results.NoContent();
             return Results.Ok(new TodayBar(today, q.DayOpen, q.DayHigh, q.DayLow, q.Last, q.PreviousClose, q.Volume, q.Time));
@@ -129,32 +157,66 @@ internal sealed class StoreAccess(string path) : IDisposable
     public void Dispose() => _store.Dispose();
 }
 
-/// <summary>IDS Charting's tables, read again when the price service has written to them (History.DB changed).</summary>
+/// <summary>
+/// IDS Charting's tables, read again when they change: the price service writes History.DB, and the client saves
+/// analyses (Analysis.DB) and folders (folders.DB) in IDS Charting. A read that fails (a file locked or half-written
+/// during an update) is logged and the caller falls back: the store's prices alone, no analyses.
+/// </summary>
 internal sealed class ClassicAccess : IDisposable
 {
     private readonly IClassicDatabase? _given;
     private readonly string? _folder;
+    private readonly ILogger _log;
     private readonly Lock _lock = new();
     private FileClassicDatabase? _db;
     private DateTime _stamp;
+    private DateTime _lastWarning;
 
-    public ClassicAccess(IClassicDatabase given) => _given = given;
-    public ClassicAccess(string folder) => _folder = folder;
+    public ClassicAccess(IClassicDatabase given, ILogger log) { _given = given; _log = log; }
+    public ClassicAccess(string folder, ILogger log) { _folder = folder; _log = log; }
+
+    /// <summary>The newest write time of the tables IDS Charts reads (missing ones count as never).</summary>
+    public static DateTime Stamp(string folder) => new[]
+    {
+        ClassicPaths.Shared(folder, "History.DB"), ClassicPaths.Private(folder, "Analysis.DB"), ClassicPaths.Private(folder, "folders.DB"),
+    }.Select(f => File.Exists(f) ? File.GetLastWriteTimeUtc(f) : DateTime.MinValue).Max();
 
     public IClassicDatabase? Current()
     {
         if (_given is not null) return _given;
         lock (_lock)
         {
-            var history = ClassicPaths.Shared(_folder!, "History.DB");
-            if (!File.Exists(history)) return null;
-            var stamp = File.GetLastWriteTimeUtc(history);
+            if (!File.Exists(ClassicPaths.Shared(_folder!, "History.DB"))) return null;
+            var stamp = Stamp(_folder!);
             if (_db is null || stamp != _stamp)
             {
                 _db = new FileClassicDatabase(_folder!);
                 _stamp = stamp;
             }
             return _db;
+        }
+    }
+
+    /// <summary>f on the current tables; <paramref name="fallback"/> when they cannot be read.</summary>
+    public T? Guard<T>(Func<IClassicDatabase, T> f, T? fallback)
+    {
+        try
+        {
+            return Current() is { } db ? f(db) : fallback;
+        }
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException or InvalidDataException
+            or ArgumentException or InvalidOperationException or IndexOutOfRangeException)
+        {
+            lock (_lock)
+            {
+                _db = null;   // read again next time
+                if (DateTime.UtcNow - _lastWarning > TimeSpan.FromMinutes(1))
+                {
+                    _log.LogWarning("IDS Charts: IDS Charting's tables could not be read ({Reason}); showing the downloaded prices only", e.Message);
+                    _lastWarning = DateTime.UtcNow;
+                }
+            }
+            return fallback;
         }
     }
 

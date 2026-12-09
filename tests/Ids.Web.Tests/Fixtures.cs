@@ -16,6 +16,9 @@ public sealed class Site : IAsyncDisposable
     public string StorePath => Path.Combine(Dir, "prices.db");
     public FakeIds Ids { get; } = new();
     public Func<string, CancellationToken, Task<Quote?>>? LiveQuote { get; set; }
+    public List<string> Logged { get; } = new();
+
+    public Site() { using var store = OpenStore(); }   // the host opens an existing store only
     private WebApplication? _app;
     public HttpClient Http { get; } = new();
 
@@ -23,7 +26,8 @@ public sealed class Site : IAsyncDisposable
 
     public async Task<HttpClient> StartAsync()
     {
-        _app = await IdsWebHost.StartAsync(new WebOptions(StorePath, Port: 0, LiveQuote: LiveQuote, Classic: Ids), default);
+        _app = await IdsWebHost.StartAsync(new WebOptions(StorePath, Port: 0, LiveQuote: LiveQuote, Classic: Ids,
+            Log: new ListLogger(Logged)), default);
         Http.BaseAddress = new Uri(_app.Urls.First());
         return Http;
     }
@@ -51,6 +55,9 @@ public sealed class FakeIds : IClassicDatabase
     public Dictionary<string, ClassicDataRow> Data { get; } = new();
     public List<ClassicAnalysisRow> Analyses { get; } = new();
     public Dictionary<short, string> FolderNames { get; } = new();
+    /// <summary>Every read throws, as a Paradox file locked or half-written during an update can.</summary>
+    public bool Broken { get; set; }
+    private T Check<T>(T value) => Broken ? throw new IOException("the file is in use") : value;
 
     /// <summary>An instrument laid out like IDS's tables; <paramref name="updated"/> after 3 Oct 2003 = written by the service.</summary>
     public void Add(string key, DateOnly started, IReadOnlyList<HighLow> series, DateOnly? updated = null)
@@ -61,11 +68,11 @@ public sealed class FakeIds : IClassicDatabase
         Data[key] = r.Data with { Market = key };
     }
 
-    public ClassicHistoryRow? GetHistory(string market) => History.GetValueOrDefault(market);
-    public ClassicDataRow? GetData(string market) => Data.GetValueOrDefault(market);
-    public IReadOnlyList<ClassicHistoryRow> AllHistory() => History.Values.ToList();
-    public IReadOnlyList<ClassicAnalysisRow> AnalysesFor(string market) => Analyses.Where(a => a.IdsKey == market).ToList();
-    public IReadOnlyDictionary<short, string> Folders() => FolderNames;
+    public ClassicHistoryRow? GetHistory(string market) => Check(History.GetValueOrDefault(market));
+    public ClassicDataRow? GetData(string market) => Check(Data.GetValueOrDefault(market));
+    public IReadOnlyList<ClassicHistoryRow> AllHistory() => Check(History.Values.ToList());
+    public IReadOnlyList<ClassicAnalysisRow> AnalysesFor(string market) => Check(Analyses.Where(a => a.IdsKey == market).ToList());
+    public IReadOnlyDictionary<short, string> Folders() => Check(FolderNames);
     public IReadOnlyList<ClassicSymbolRow> AllSymbols() => [];
     public ClassicCategoryRow? GetCategory(string market) => null;
     public IReadOnlySet<string> AllItemListKeys() => new HashSet<string>();
@@ -104,3 +111,15 @@ public static class StreamBuilder
 }
 
 public sealed record AnalysisDto(int Window, string? Folder, string? Title, string? Description, string? Saved, Ids.Classic.Analyses.AnalysisDrawing? Drawing);
+
+/// <summary>Collects log lines for assertions.</summary>
+public sealed class ListLogger(List<string> lines) : Microsoft.Extensions.Logging.ILogger
+{
+    public IDisposable? BeginScope<TState>(TState state) where TState : notnull => null;
+    public bool IsEnabled(Microsoft.Extensions.Logging.LogLevel level) => true;
+    public void Log<TState>(Microsoft.Extensions.Logging.LogLevel level, Microsoft.Extensions.Logging.EventId id, TState state,
+        Exception? e, Func<TState, Exception?, string> formatter)
+    {
+        lock (lines) lines.Add(formatter(state, e));
+    }
+}

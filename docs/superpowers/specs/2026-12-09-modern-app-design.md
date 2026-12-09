@@ -137,17 +137,16 @@ licence asks. It is vendored into the repository, so the page works offline.
 - notes: date, price, lines.
 
 The API adds each analysis's title, description (`Discription`) and folder name
-(`Private.V20\folders.DB`). The page draws:
-- **angles:** price = anchor price + points × (bars since the anchor) / periods, with bars
-  counted in the angle's time unit (the unit byte: 1 = day, 2 = week, 3 = month, as far as
-  seen; S5 showed 3 labelled "Monthly");
+(`Private.V20\folders.DB`). The page draws, using what the bench confirmed (IDS labels "2x1 Daily", "-1x2 Calendar", "191x10 Monthly";
+percentage lines at the anchor × (1 + percent / 100); a 0.5 retracement halfway):
+- **angles:** price = anchor price + points × (units since the anchor) / periods, with units by the unit
+  byte: 1 = trading days, 2 = weeks (inferred, drawn dashed), 3 = months, 4 = calendar days;
 - **percentage lines:** horizontal, at anchor × (1 + percent / 100);
-- **retracements:** horizontal, at p1 + ratio × (p2 − p1);
-- **time cycles:** vertical, at the anchor date + the value in calendar days.
-
-These meanings are the builder's reading of S5. The ones not proven on the bench (time-cycle
-units, percent sign) are shown with a dashed style and are listed in the help as
-"approximate".
+- **retracements:** horizontal, at from + ratio × (to − from), for ratios 0 to 1. Others (−2, 2, 50 are
+  seen) do not fit that rule on the bench. They are left out, and the analysis is marked "partly shown";
+- **time cycles:** vertical, at the anchor + the value in the unit byte's units (1 = trading days). Their
+  exact position is not confirmed on the bench, so they are drawn dashed;
+- **notes:** text at their date and price.
 
 ### 6.5 The page
 

@@ -64,7 +64,16 @@ public static class AnalysisStream
     /// <summary>The analysis's objects, for drawing elsewhere (IDS Charts); null when the stream does not decode.</summary>
     public static AnalysisDrawing? Decode(byte[] stream)
     {
-        try { return Walk(stream).Drawing; }
+        try
+        {
+            var d = Walk(stream).Drawing;
+            // a number that is not a number cannot be drawn (or sent as JSON)
+            var values = new[] { d.ReferencePrice }
+                .Concat(d.Anchors.SelectMany(a => new[] { a.Price }.Concat(a.Percents.Select(p => p.Percent))
+                    .Concat(a.Retraces.SelectMany(r => new[] { r.Ratio, r.From, r.To }))))
+                .Concat(d.Notes.Select(n => n.Price));
+            return values.All(double.IsFinite) ? d : null;
+        }
         catch (Exception e) when (e is FormatError or ArgumentOutOfRangeException or IndexOutOfRangeException or OverflowException)
         {
             return null;
@@ -72,7 +81,8 @@ public static class AnalysisStream
     }
 
     /// <summary>A Delphi TDateTime's day (days since 30 Dec 1899).</summary>
-    public static DateOnly FromDelphi(double days) => new DateOnly(1899, 12, 30).AddDays(checked((int)Math.Floor(days)));
+    public static DateOnly FromDelphi(double days) =>
+        double.IsFinite(days) && days is > -693593 and < 2958465 ? new DateOnly(1899, 12, 30).AddDays((int)Math.Floor(days)) : DateOnly.MinValue;
 
     private static (int Multiplier, int Points) Angle(int points, double r)
     {

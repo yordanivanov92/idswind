@@ -8,13 +8,32 @@ const $$ = (s) => [...document.querySelectorAll(s)];
 const UNITS = { day: 'day', week: 'week', month: 'month' };
 const KEY = 'ids-charts';
 
-const state = Object.assign({
+const DEFAULTS = {
   symbol: null, period: 'day', style: 'candles',
   ind: { sma: { on: false, n: 30 }, ema: { on: false, n: 20 }, bollinger: { on: false, n: 20, k: 2 }, volume: { on: true }, rsi: { on: false, n: 14 }, macd: { on: false } },
-}, JSON.parse(localStorage.getItem(KEY) ?? '{}'));
+};
+/** Saved settings over the defaults, one indicator at a time, so a missing or broken setting falls back. */
+function loadState() {
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem(KEY) ?? '{}') ?? {}; } catch { saved = {}; }
+  const ind = {};
+  for (const [k, v] of Object.entries(DEFAULTS.ind)) ind[k] = { ...v, ...(typeof saved.ind?.[k] === 'object' ? saved.ind[k] : {}) };
+  return {
+    symbol: typeof saved.symbol === 'string' ? saved.symbol : null,
+    period: ['day', 'week', 'month'].includes(saved.period) ? saved.period : 'day',
+    style: ['candles', 'bars', 'hilo'].includes(saved.style) ? saved.style : 'candles',
+    ind,
+  };
+}
+const state = loadState();
 const save = () => localStorage.setItem(KEY, JSON.stringify(state));
 
-let instruments = [], bars = [], view = null, drawings = [], analyses = [], tool = 'pointer', pending = null, liveTimer = null;
+let instruments = [], bars = [], view = null, drawings = [], analyses = [], tool = 'pointer', pending = null, liveTimer = null, today = null;
+// Every load gets a number; an answer for an older load (the client clicked on meanwhile) is dropped, so one
+// instrument's prices or drawings never end up under another's name.
+let loadNo = 0;
+// the instrument the chart, drawings and analyses on screen belong to (state.symbol changes first, on the click)
+let shownSymbol = null;
 const shown = new Set();
 
 async function api(path, options) {
@@ -67,11 +86,17 @@ async function open(symbol) {
   $('#name').textContent = info?.name ?? symbol;
   $('#symbol').textContent = symbol;
   pending = null;
-  [bars, drawings, analyses] = await Promise.all([
+  const mine = ++loadNo;
+  clearInterval(liveTimer);
+  const answers = await Promise.all([
     api(`/api/bars/${encodeURIComponent(symbol)}?period=${state.period}`),
     api(`/api/drawings/${encodeURIComponent(symbol)}`),
     api(`/api/analyses/${encodeURIComponent(symbol)}`),
   ]);
+  if (mine !== loadNo) return;
+  [bars, drawings, analyses] = answers;
+  shownSymbol = symbol;
+  today = null;
   shown.clear();
   $('#fan-scale').value = suggestScale(bars);
   renderAnalyses();
@@ -80,7 +105,12 @@ async function open(symbol) {
 }
 
 async function reloadBars() {
-  bars = await api(`/api/bars/${encodeURIComponent(state.symbol)}?period=${state.period}`);
+  const mine = ++loadNo;
+  clearInterval(liveTimer);
+  const answer = await api(`/api/bars/${encodeURIComponent(state.symbol)}?period=${state.period}`);
+  if (mine !== loadNo) return;
+  bars = answer;
+  today = null;
   $('#fan-scale').value = suggestScale(bars);
   render();
   startLive();
@@ -97,6 +127,7 @@ function render() {
   view.chart.subscribeCrosshairMove(onCrosshair);
   view.chart.timeScale().setVisibleLogicalRange({ from: Math.max(0, bars.length - visibleBars()), to: bars.length + 10 });
   applyShapes();
+  if (today) drawToday();
 }
 
 const visibleBars = () => ({ day: 260, week: 260, month: 240 })[state.period];
@@ -134,16 +165,26 @@ function onCrosshair(p) {
 function startLive() {
   clearInterval(liveTimer);
   if (state.period !== 'day' || bars.length === 0) return;
+  const mine = loadNo, symbol = state.symbol;
   const poll = async () => {
     try {
-      const t = await api(`/api/today/${encodeURIComponent(state.symbol)}`);
-      if (!t || !view || t.date <= bars[bars.length - 1].date) return;
-      view.main.update({ time: t.date, open: t.open ?? t.close, high: t.high, low: t.low, close: t.close });
-      showLast(t);
+      const t = await api(`/api/today/${encodeURIComponent(symbol)}`);
+      if (mine !== loadNo || !t || !view || t.date <= bars[bars.length - 1].date) return;
+      today = t;
+      drawToday();
     } catch { /* the service may be busy: try again at the next poll */ }
   };
   poll();
   liveTimer = setInterval(poll, 60_000);
+}
+
+/** Today's bar on the chart, drawn the way the chosen style draws the others. */
+function drawToday() {
+  const t = today, open = t.open ?? t.close;
+  view.main.update(state.style === 'hilo'
+    ? { time: t.date, open: t.low, high: t.high, low: t.low, close: t.low }
+    : { time: t.date, open, high: t.high, low: t.low, close: t.close });
+  showLast(t);
 }
 
 // ---- saved IDS analyses ----
@@ -159,7 +200,9 @@ function renderAnalyses() {
     box.addEventListener('change', () => { if (box.checked) shown.add(a.window); else shown.delete(a.window); applyShapes(); });
     label.append(box, ` ${a.description || a.title || 'Analysis ' + a.window}`);
     const small = document.createElement('small');
-    small.textContent = [a.folder, a.saved && `saved ${a.saved}`, !a.drawing && 'cannot be shown'].filter(Boolean).join(' · ');
+    const skipped = a.drawing ? a.drawing.anchors.flatMap((x) => x.retraces).filter((r) => !(r.ratio >= 0 && r.ratio <= 1)).length : 0;
+    small.textContent = [a.folder, a.saved && `saved ${a.saved}`, !a.drawing && 'cannot be shown',
+      skipped > 0 && `partly shown: ${skipped} retracement${skipped > 1 ? 's' : ''} of a kind not yet understood`].filter(Boolean).join(' · ');
     li.append(label, small);
     ul.append(li);
   }
@@ -185,7 +228,7 @@ function setTool(t) {
 }
 
 function onChartClick(p) {
-  if (tool === 'pointer' || !p.point || !view) return;
+  if (tool === 'pointer' || !p.point || !view || shownSymbol !== state.symbol) return;   // still loading another instrument
   if (tool === 'delete') {
     const hit = view.overlay.hit(p.point.x, p.point.y, $('#chart').clientWidth, (g) => g.startsWith('mine:'));
     if (!hit) return;
@@ -221,7 +264,7 @@ function onChartClick(p) {
 async function saveDrawings() {
   applyShapes();
   try {
-    await fetch(`/api/drawings/${encodeURIComponent(state.symbol)}`, {
+    await fetch(`/api/drawings/${encodeURIComponent(shownSymbol)}`, {
       method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(drawings),
     }).then((r) => { if (!r.ok) throw new Error(r.status); });
   } catch (e) {
@@ -268,7 +311,11 @@ function bindControls() {
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setTool('pointer'); });
 }
 
-init().catch((e) => { document.body.insertAdjacentHTML('beforeend', `<p style="color:#c0392b;padding:12px">IDS Charts could not start: ${e.message}</p>`); });
+init().catch((e) => {
+  const p = Object.assign(document.createElement('p'), { textContent: `IDS Charts could not start: ${e.message}` });
+  p.style.cssText = 'color:#c0392b;padding:12px';
+  document.body.append(p);
+});
 
 // For the end-to-end test (tests/web/smoke.mjs): read-only access to the current chart.
 window.idsCharts = { get view() { return view; }, get drawings() { return drawings; }, setVisibleRange: (from, to) => view?.chart.timeScale().setVisibleRange({ from, to }) };
