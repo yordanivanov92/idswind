@@ -1,1 +1,57 @@
-<!doctype html><title>IDS Charts</title>
+<!doctype html>
+<html lang="en-GB">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>IDS Charts</title>
+  <link rel="stylesheet" href="app.css">
+  <script type="module" src="app.js"></script>
+</head>
+<body>
+  <header>
+    <span class="brand">IDS Charts</span>
+    <input id="search" type="search" placeholder="Name or symbol" autocomplete="off" aria-label="Find an instrument">
+    <div class="group" role="group" aria-label="Period">
+      <button data-period="day" class="on">Day</button><button data-period="week">Week</button><button data-period="month">Month</button>
+    </div>
+    <div class="group" role="group" aria-label="Bars">
+      <button data-style="candles" class="on">Candles</button><button data-style="bars">Bars</button><button data-style="hilo" title="High–low bars, as IDS Charting draws them">High–low</button>
+    </div>
+    <details class="menu" id="indicators">
+      <summary>Indicators</summary>
+      <div class="drop">
+      <label><input type="checkbox" data-ind="sma"> Average <input type="number" data-param="sma" value="30" min="2" max="500"></label>
+      <label><input type="checkbox" data-ind="ema"> Exponential average <input type="number" data-param="ema" value="20" min="2" max="500"></label>
+      <label><input type="checkbox" data-ind="bollinger"> Bollinger bands <input type="number" data-param="bollinger" value="20" min="2" max="500"> × <input type="number" data-param="bollingerK" value="2" min="0.5" max="5" step="0.5"></label>
+      <label><input type="checkbox" data-ind="volume" checked> Volume</label>
+      <label><input type="checkbox" data-ind="rsi"> RSI <input type="number" data-param="rsi" value="14" min="2" max="100"></label>
+      <label><input type="checkbox" data-ind="macd"> MACD (12, 26, 9)</label>
+      </div>
+    </details>
+  </header>
+  <aside>
+    <ul id="instruments" aria-label="Instruments"></ul>
+    <section id="analyses-panel">
+      <h2>Saved IDS analyses</h2>
+      <p class="hint" id="analyses-hint">None for this instrument.</p>
+      <ul id="analyses"></ul>
+    </section>
+  </aside>
+  <main>
+    <div id="title"><span id="name"></span> <span id="symbol"></span> <span id="last"></span> <span id="legend"></span></div>
+    <div id="toolbar" role="toolbar" aria-label="Gann tools">
+      <button data-tool="pointer" class="on" title="Select and move the chart">Pointer</button>
+      <button data-tool="fan" title="Gann angle fan: click a high or low">Angle fan</button>
+      <label title="Price per bar for the 1x1 angle (IDS: Angle Points / Per Time Period)">1x1 = <input id="fan-scale" type="number" step="any" min="0"> per bar</label>
+      <button data-tool="retrace" title="Retracement in eighths and thirds: click two points">Retrace</button>
+      <button data-tool="cycles" title="Time cycles: click a bar">Cycles</button>
+      <label>every <input id="cycle-every" type="number" value="30" min="1" max="2000"> bars</label>
+      <button data-tool="hline" title="Horizontal price line: click a price">Line</button>
+      <button data-tool="delete" title="Delete: click a drawing">Delete</button>
+      <span id="tool-hint"></span>
+    </div>
+    <div id="chart"></div>
+    <p id="empty" hidden>No prices yet for this instrument. They arrive with the next update.</p>
+  </main>
+</body>
+</html>
