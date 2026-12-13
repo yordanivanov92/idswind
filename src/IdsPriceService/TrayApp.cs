@@ -336,32 +336,40 @@ internal sealed class TrayApp : ApplicationContext
     // ---- IDS Charts ----
 
     private Microsoft.AspNetCore.Builder.WebApplication? _web;
+    private int _webPort;
     private bool _chartsFailed;
 
-    /// <summary>IDS Charts (phase B) on 127.0.0.1; a failure is logged and the rest of the service carries on.</summary>
+    /// <summary>IDS Charts (phase B) on 127.0.0.1, on the first free port (another Windows user on this PC may have
+    /// the usual one), recorded in charts.json for the IDS Charts shortcut. A failure is logged and the rest of the
+    /// service carries on.</summary>
     private async Task StartChartsAsync()
     {
+        var record = ChartsInstance.PathIn(_paths);
+        var ports = ChartsInstance.Candidates(_settings.WebPort, ChartsInstance.Load(record));
+        var id = Guid.NewGuid().ToString("N");
         try
         {
-            _web = await Ids.Web.IdsWebHost.StartAsync(new Ids.Web.WebOptions(_paths.Store, _settings.IdsFolder, _settings.WebPort,
-                (symbol, ct) => _cache.GetAsync(symbol, ct), Log: _log), _stop.Token);
+            (_web, _webPort) = await Ids.Web.IdsWebHost.StartOnFirstFreeAsync(new Ids.Web.WebOptions(_paths.Store,
+                _settings.IdsFolder, LiveQuote: (symbol, ct) => _cache.GetAsync(symbol, ct), Log: _log, InstanceId: id),
+                ports, _stop.Token);
+            new ChartsInstance(_webPort, id).Save(record);
             _log.LogInformation("IDS Charts on {Url}", ChartsUrl);
         }
         catch (Exception e) when (e is not OperationCanceledException)
         {
             _chartsFailed = true;
-            _log.LogError(e, "IDS Charts could not start on port {Port}", _settings.WebPort);
+            _log.LogError(e, "IDS Charts could not start on port {Ports}", string.Join(", ", ports.Take(3)) + (ports.Count > 3 ? ", …" : ""));
         }
     }
 
-    private string ChartsUrl => $"http://127.0.0.1:{_settings.WebPort}/";
+    private string ChartsUrl => $"http://127.0.0.1:{_webPort}/";
 
     private void OpenCharts()
     {
         if (_web is null)
         {
             Balloon("IDS Charts", _chartsFailed
-                ? $"IDS Charts could not start (port {_settings.WebPort} may be in use). Open the log for details."
+                ? "IDS Charts could not start (its ports may be in use). Open the log for details."
                 : "IDS Charts is still starting: try again in a moment.", ToolTipIcon.Warning);
             return;
         }

@@ -91,6 +91,10 @@ has "Sync done" || fail "the first update did not finish"
 has "saved analyses rescaled by" || fail "no saved analysis was rescaled (fix B)"
 curl -sf "http://127.0.0.1:18732/api/instruments?q=FTSE%20100" | grep -q '"symbol":"^FTSE"' || fail "IDS Charts does not answer on 127.0.0.1:18732"
 curl -sf "http://127.0.0.1:18732/" | grep -q "IDS Charts" || fail "IDS Charts' page is not served"
+# the IDS Charts shortcut finds this user's charts from charts.json: the port, and the id the page answers with
+ID=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["Port"]==18732; print(d["Id"])' "$DATA/charts.json") \
+  || fail "charts.json does not record IDS Charts on port 18732"
+curl -sf "http://127.0.0.1:18732/api/instance" | grep -q "\"$ID\"" || fail "IDS Charts does not answer with the id in charts.json"
 for _ in $(seq 1 30); do sleep 2; has "Sync done" && ! pgrep -f "BdeWrite" >/dev/null && break; done
 read -r MM DD YYYY <<< "$(date +'%m %d %Y')"
 (cd "$C/IDSWin" && wine IdsWinV2.exe >/dev/null 2>&1 &)   # beside the running tray app (draw.sh without REUSE restarts Wine)

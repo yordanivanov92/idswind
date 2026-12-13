@@ -18,6 +18,20 @@ public static class IdsWebHost
 {
     public const int MaxInstruments = 50;
 
+    /// <summary>Starts on the first of <paramref name="ports"/> that is free (another Windows user's IDS Charts may
+    /// have the one before); an IOException when none is.</summary>
+    public static async Task<(WebApplication App, int Port)> StartOnFirstFreeAsync(WebOptions o, IReadOnlyList<int> ports,
+        CancellationToken ct)
+    {
+        IOException? last = null;
+        foreach (var port in ports)
+        {
+            try { return (await StartAsync(o with { Port = port }, ct), port); }
+            catch (IOException e) { last = e; }   // Kestrel: "Failed to bind", the address is in use
+        }
+        throw last ?? new IOException("no port to start IDS Charts on");
+    }
+
     public static async Task<WebApplication> StartAsync(WebOptions o, CancellationToken ct)
     {
         if (!File.Exists(o.StorePath)) throw new FileNotFoundException($"no price store at {o.StorePath}", o.StorePath);
@@ -60,6 +74,8 @@ public static class IdsWebHost
         var files = new ManifestEmbeddedFileProvider(typeof(IdsWebHost).Assembly, "wwwroot");
         app.UseDefaultFiles(new DefaultFilesOptions { FileProvider = files });
         app.UseStaticFiles(new StaticFileOptions { FileProvider = files });
+
+        app.MapGet("/api/instance", () => Results.Ok(new { id = o.InstanceId ?? "" }));
 
         app.MapGet("/api/instruments", (string? q) => store.Use(s =>
         {

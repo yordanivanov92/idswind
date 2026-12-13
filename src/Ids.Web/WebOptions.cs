@@ -10,6 +10,8 @@ namespace Ids.Web;
 /// <param name="Classic">IDS Charting's tables given directly (tests); otherwise read from <paramref name="IdsFolder"/>.</param>
 /// <param name="DrawingsPath">The app's own drawings; by default drawings.db next to the store.</param>
 /// <param name="Log">Where problems are written (the tray app's log); none by default.</param>
+/// <param name="InstanceId">Answered at /api/instance, so the IDS Charts shortcut can tell its own user's charts from
+/// another Windows user's on the same PC.</param>
 public sealed record WebOptions(
     string StorePath,
     string? IdsFolder = null,
@@ -17,7 +19,8 @@ public sealed record WebOptions(
     Func<string, CancellationToken, Task<Quote?>>? LiveQuote = null,
     IClassicDatabase? Classic = null,
     string? DrawingsPath = null,
-    Microsoft.Extensions.Logging.ILogger? Log = null)
+    Microsoft.Extensions.Logging.ILogger? Log = null,
+    string? InstanceId = null)
 {
     public const int DefaultPort = 18732;
 }

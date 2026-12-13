@@ -14,35 +14,43 @@ internal static class Program
     private static Version? InstalledVersion(InstallPaths p) =>
         File.Exists(p.Exe) && Version.TryParse(FileVersionInfo.GetVersionInfo(p.Exe).FileVersion, out var v) ? v : null;
 
-    /// <summary>The "IDS Charts" shortcut: starts IDS Price Service if it is not running, then opens the charts.</summary>
-    private static int OpenCharts(InstallPaths installed, ServiceSettings settings, ILogger log)
+    /// <summary>The "IDS Charts" shortcut: starts IDS Price Service if it is not running, then opens this Windows
+    /// user's charts (the port and id its tray app recorded in charts.json; another user's may answer on 18732).</summary>
+    private static int OpenCharts(InstallPaths installed, ServicePaths paths, ILogger log)
     {
-        var url = $"http://127.0.0.1:{settings.WebPort}/";
+        var record = ChartsInstance.PathIn(paths);
         if (!AppSignal.IsRunning())
         {
             var exe = File.Exists(installed.Exe) ? installed.Exe : Environment.ProcessPath!;
             Process.Start(new ProcessStartInfo(exe) { UseShellExecute = true, WorkingDirectory = Path.GetDirectoryName(exe)! });
-            for (int i = 0; i < 40 && !Answers(settings.WebPort); i++) Thread.Sleep(500);
         }
-        if (!Answers(settings.WebPort))
+        // the file is read again each time: a tray app that is just starting writes it once it has its port
+        ChartsInstance? mine = null;
+        for (int i = 0; i < 40 && (mine = Mine(ChartsInstance.Load(record))) is null; i++) Thread.Sleep(500);
+        if (mine is null)
         {
-            log.LogWarning("IDS Charts did not answer on {Url}", url);
-            MessageBox.Show($"IDS Charts did not start. The log is in {ServicePaths.Default.Logs}.", "IDS Charts",
+            log.LogWarning("IDS Charts did not answer (record {Record}: {Instance})", record, ChartsInstance.Load(record));
+            MessageBox.Show($"IDS Charts did not start. The log is in {paths.Logs}.", "IDS Charts",
                 MessageBoxButtons.OK, MessageBoxIcon.Warning);
             return 1;
         }
-        Process.Start(new ProcessStartInfo(url) { UseShellExecute = true });
+        Process.Start(new ProcessStartInfo($"http://127.0.0.1:{mine.Port}/") { UseShellExecute = true });
         return 0;
     }
 
-    private static bool Answers(int port)
+    /// <summary>The instance when the charts on its port are this user's (they answer with its id).</summary>
+    private static ChartsInstance? Mine(ChartsInstance? recorded)
     {
+        if (recorded is null) return null;
         try
         {
-            using var c = new System.Net.Sockets.TcpClient();
-            return c.ConnectAsync(System.Net.IPAddress.Loopback, port).Wait(500) && c.Connected;
+            using var http = new System.Net.Http.HttpClient { Timeout = TimeSpan.FromSeconds(2) };
+            var json = http.GetStringAsync($"http://127.0.0.1:{recorded.Port}/api/instance").GetAwaiter().GetResult();
+            using var doc = System.Text.Json.JsonDocument.Parse(json);
+            return doc.RootElement.GetProperty("id").GetString() == recorded.Id ? recorded : null;
         }
-        catch (Exception) { return false; }
+        catch (Exception e) when (e is System.Net.Http.HttpRequestException or TaskCanceledException
+            or System.Text.Json.JsonException or KeyNotFoundException or InvalidOperationException) { return null; }
     }
 
     /// <summary>
@@ -72,7 +80,7 @@ internal static class Program
             case LaunchMode.LegacyInstall:
                 return Setup.Install(settings, Environment.ProcessPath!, log);
             case LaunchMode.Charts:
-                return OpenCharts(installed, settings, log);
+                return OpenCharts(installed, paths, log);
             case LaunchMode.MachineSetup:
                 return Elevation.MachinePart(args.ElementAtOrDefault(1) ?? paths.Logs);
             case LaunchMode.Uninstall:

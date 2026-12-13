@@ -29,7 +29,7 @@ everyday use, the data and troubleshooting.
 - **Runs as a tray app** (a coloured dot by the clock), with *Update now*, *Self-test*,
   *Export logs* and an editable ETF list.
 - **IDS Charts (phase B, milestones 1 and 2).** A modern charting page that IDS Price Service serves
-  on `127.0.0.1:18732`, opened with *Open charts* or a double-click on the dot.
+  on `127.0.0.1:18732` (the next free port for a second Windows user on the PC), opened with *Open charts* or a double-click on the dot.
   - Lightweight Charts, with day, week and month views.
   - History back to IDS's first year for the instruments IDS had.
   - Indicators: averages, Bollinger bands, RSI and MACD.

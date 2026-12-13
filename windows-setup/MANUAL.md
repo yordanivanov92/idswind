@@ -330,7 +330,7 @@ to IDS data it no longer recognises. Then use *Start again from the original IDS
 | The dot is red | Hover over it for the reason. Run *Self-test*, then *Export logs*, and send the zip. |
 | No bar for today, or the *Today* panel is empty | Today's bar only shows on weekdays, from the 08:00 open until the evening update. Check that *View → DDE Setup → Enable DCOM Price Server* is ticked; *Self-test* checks the link. |
 | Nothing happens when IDS Price Service is started | It is already running: its dot is by the clock, perhaps under the ^ arrow. |
-| *Open charts* says IDS Charts is not running | Another program uses its port (18732). Put `{ "WebPort": 18733 }` in `%LOCALAPPDATA%\IDS Price Service\settings.json`, then *Exit* and start IDS Price Service again. |
+| *Open charts* says IDS Charts is not running | IDS Charts uses the first free port from 18732 to 18751 (each Windows user on the PC gets their own). If other programs use all of them, put a free port in `%LOCALAPPDATA%\IDS Price Service\settings.json`, e.g. `{ "WebPort": 18800 }`, then *Exit* and start IDS Price Service again. |
 | A chart has one very long bar | Yahoo sometimes sends a bad price. The large ones are trimmed or held back (see [About the prices](#5-about-the-prices)), but smaller ones can get through. Please report the instrument and the date. |
 | Hovering over the dot shows "N suspicious days held back" | A day moved more than 50% and is waiting for the next day to confirm it. Usually this clears by itself the next day. |
 
