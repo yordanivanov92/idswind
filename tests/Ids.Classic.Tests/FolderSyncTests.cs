@@ -227,6 +227,71 @@ public sealed class FolderSyncTests : IDisposable
     }
 
     [Fact]
+    public void An_entry_moved_into_another_service_folder_is_left_alone()
+    {
+        Standard();
+        Run();
+        var i = _db.Analyses.FindIndex(a => a.IdsKey == "LO,0001");
+        _db.Analyses[i] = _db.Analyses[i] with { FolderKey = Folder("FTSE 250 now") };   // the client moved Barclays
+
+        Run();
+        Universe(("HFD.L", "FTSE250"), ("BARC.L", "Former"));
+        Run();
+        Assert.Equal(["LO,0001", "LO,2589"], KeysIn("FTSE 250 now"));   // still there, though Barclays is in neither
+    }
+
+    [Fact]
+    public void A_stopped_insert_is_adopted_from_its_pending_mark()
+    {
+        Standard();
+        Run();
+        // as if the run stopped after inserting Halfords' entry and before recording it: only the pending mark is left
+        var rec = System.Text.Json.JsonSerializer.Deserialize<FolderRecord>(_store.GetMeta(FolderSync.RecordKey)!)!;
+        var e = rec.Entries.Single(x => x.IdsKey == "LO,2589");
+        rec.Entries.Remove(e);
+        rec.Pending.Add(new PendingEntry(e.Folder, e.IdsKey));
+        _store.SetMeta(FolderSync.RecordKey, System.Text.Json.JsonSerializer.Serialize(rec));
+
+        Assert.Equal(new FolderSyncReport(0, 0), Run());        // not added twice
+        Universe(("BARC.L", "FTSE100"));
+        Assert.Equal(new FolderSyncReport(0, 1), Run());        // and it is the service's: removed when Halfords leaves
+    }
+
+    [Fact]
+    public void Start_again_brings_the_folders_back()
+    {
+        Standard();
+        Run();
+        RestoreOriginalTables();
+
+        Assert.Equal(new FolderSyncReport(3, 0), Run());
+        Assert.Equal(["ETFs", "FTSE 100 now", "FTSE 250 now"], _db.FolderNames.Values.Order());
+    }
+
+    [Fact]
+    public void A_client_folder_made_after_start_again_is_not_taken_over()
+    {
+        Standard();
+        Run();
+        var recorded = Folder("FTSE 100 now");
+        RestoreOriginalTables();
+        _db.FolderNames[recorded] = "My shares";               // the restored counter hands out the old key again
+        _db.FolderCounter = recorded;
+
+        Run();
+        Assert.DoesNotContain(_db.Analyses, a => a.FolderKey == recorded);
+        Assert.Equal(["LO,0001"], KeysIn("FTSE 100 now"));
+    }
+
+    /// <summary>"Start again from the original IDS data": the 2003 tables come back, with their own counters.</summary>
+    private void RestoreOriginalTables()
+    {
+        _db.FolderNames.Clear();
+        _db.Analyses.Clear();
+        _db.FolderCounter = 0;
+    }
+
+    [Fact]
     public void Lost_record_adopts_only_service_shaped_folders()
     {
         Standard();

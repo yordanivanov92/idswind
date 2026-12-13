@@ -55,11 +55,18 @@ export function drawingShapes(dr, ctx) {
     case 'hline':
       return [{ kind: 'h', d1: null, d2: null, p: dr.price, label: fmt(dr.price), color: c }];
     case 'vwap': {
-      // anchored VWAP: a line from the anchor bar to today; "partial" when half the days or fewer had volume
-      const v = vwap(ctx.bars ?? [], dr.date);
+      // anchored VWAP: a line from the anchor bar to today. It starts where volume starts (IDS history before 2003
+      // has none), and says so; "partial" when, from there, half the days or fewer had volume.
+      const bars = ctx.bars ?? [];
+      const v = vwap(bars, dr.date);
+      if (v.points.length === 0) return [];
+      const start = v.points[0].time;
+      const first = bars.find((b) => b.date >= dr.date)?.date;
+      const from = vwap(bars, start);
       const segs = v.points.slice(1).map((p, k) => ({ kind: 'seg', d1: v.points[k].time, p1: v.points[k].value, d2: p.time, p2: p.value,
         label: '', color: COLORS.vwap }));
-      if (segs.length > 0) segs[segs.length - 1].label = `VWAP from ${dr.date}${v.withVolume <= v.total / 2 ? ' (partial volume)' : ''}`;
+      const label = `VWAP from ${start}${start !== first ? ' (no volume before)' : from.withVolume <= from.total / 2 ? ' (partial volume)' : ''}`;
+      if (segs.length > 0) segs[segs.length - 1].label = label;
       return segs;
     }
     default:

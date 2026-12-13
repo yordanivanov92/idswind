@@ -154,6 +154,8 @@ says so, and you can tick it yourself.
     into one of these entries, move it, or delete it, it is yours and stays as you left it.
   - If you delete one of the three folders, it is not made again. If one of your folders already
     has one of these names, the new folder is called, e.g., *FTSE 100 now (Price Service)*.
+  - After *Start again from the original IDS data* (in the setup), the three folders are made
+    again by the next update.
 - **Instruments that are not kept up to date** still open, but their prices stop on
   3 October 2003. This is everything else in IDS's old data: commodities, currencies, US
   stocks, and UK shares that are not in today's FTSE 100 or FTSE 250 (for example, companies

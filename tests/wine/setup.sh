@@ -99,7 +99,7 @@ curl -sf "http://127.0.0.1:18732/api/instance" | grep -q "\"$ID\"" || fail "IDS 
 for _ in $(seq 1 30); do sleep 2; has "Sync done" && ! pgrep -f "BdeWrite" >/dev/null && break; done
 # the folders follow the instruments: FTSE 100 now, FTSE 250 now and ETFs, one entry per member
 for _ in $(seq 1 60); do sleep 5; has "Folders: [0-9]+ entries added|Folders could not" && break; done
-log | tail -n +"$START_LINE" | grep -E "Folders" | head -3
+log | tail -n +"$START_LINE" | grep -E "Folder" | head -5 || true
 python3 -I - "$REPO/tools/paradox" "$C/IDSWin" <<'PY2' || fail "the folders FTSE 100 now, FTSE 250 now and ETFs"
 import os, sys
 sys.path.insert(0, sys.argv[1]); from px import Table

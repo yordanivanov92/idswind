@@ -41,6 +41,7 @@ public sealed class BackupOnFirstWrite(IClassicDatabase inner, Func<string> back
     }
 
     public IReadOnlyList<ClassicAnalysisRow> AllAnalyses() => inner.AllAnalyses();
+    public int FolderCounter() => inner.FolderCounter();
 
     public short InsertFolder(string name)
     {

@@ -18,7 +18,13 @@ public sealed class FolderRecord
     public Dictionary<string, short> Folders { get; set; } = new();
     public List<TrackedEntry> Entries { get; set; } = new();
     public List<DeclinedEntry> Declined { get; set; } = new();
+    public List<PendingEntry> Pending { get; set; } = new();
+    /// <summary>Each folder's name when the service last saw it as its own (to tell a rename from a stranger).</summary>
+    public Dictionary<short, string> Names { get; set; } = new();
 }
+
+/// <summary>Written just before an entry is inserted: a run stopped between the insert and its record finds it.</summary>
+public sealed record PendingEntry(short Folder, string IdsKey);
 
 public sealed record TrackedEntry(int Window, short Folder, string IdsKey, string Hash);
 public sealed record DeclinedEntry(string Folder, string IdsKey);
@@ -50,6 +56,14 @@ public static class FolderSync
         var loaded = store.GetMeta(RecordKey);
         var rec = Load(loaded);
         var folders = db.Folders();
+        // the folders table handed out fewer keys than the service recorded: it was restored from an older copy
+        // ("Start again from the original IDS data"), so the record describes tables that are gone
+        var recordedKeys = rec.Folders.Values.Where(k => k > 0).ToList();
+        if (recordedKeys.Count > 0 && db.FolderCounter() < recordedKeys.Max())
+        {
+            log.LogInformation("IDS Charting's folders were restored from an older copy; FTSE 100 now, FTSE 250 now and ETFs are made again");
+            rec = new FolderRecord();
+        }
         var rows = db.AllAnalyses();
         var membership = Membership.FromStore(store);
         int added = 0, removed = 0;
@@ -76,11 +90,15 @@ public static class FolderSync
             var memberKeys = members.Select(m => m.Instrument.IdsKey!).ToHashSet(StringComparer.OrdinalIgnoreCase);
             rec.Declined.RemoveAll(d => d.Folder == name && !memberKeys.Contains(d.IdsKey));
 
-            if (Resolve(name, members.Count > 0) is not { } key) continue;
+            if (Resolve(name, members.Count > 0) is not ({ } key, var foundByName)) continue;
 
-            // a service-shaped entry not in the record (a run stopped before saving it): the service's
+            // rows not in the record that are the service's all the same: every row of a folder found again by name
+            // (it holds only service-shaped entries), and an entry a stopped run inserted (its pending mark).
+            // Never any other row: an entry the client moved here from another folder stays theirs.
             foreach (var row in rows.Where(r => r.FolderKey == key && IsServiceEntry(r) && !rec.Entries.Any(e => e.Window == r.WindowNo)))
-                rec.Entries.Add(new TrackedEntry(row.WindowNo, key, row.IdsKey, AnalysisRecord.Hash(row.Stream)));
+                if (foundByName || rec.Pending.Contains(new PendingEntry(key, row.IdsKey)))
+                    rec.Entries.Add(new TrackedEntry(row.WindowNo, key, row.IdsKey, AnalysisRecord.Hash(row.Stream)));
+            rec.Pending.RemoveAll(p => p.Folder == key);
 
             var present = rows.Where(r => r.FolderKey == key).Select(r => r.IdsKey).ToHashSet(StringComparer.OrdinalIgnoreCase);
             foreach (var (instrument, history) in members.OrderBy(m => m.History!.Title, StringComparer.OrdinalIgnoreCase))
@@ -89,9 +107,13 @@ public static class FolderSync
                 if (present.Contains(idsKey) || rec.Declined.Contains(new DeclinedEntry(name, idsKey))) continue;
                 if (Stream(store, instrument, idsKey, today) is not { } stream) continue;   // no prices yet
                 var row = new ClassicAnalysisRow(0, key, idsKey, DateTime.Now, stream, Description, history!.Title);
+                var pending = new PendingEntry(key, idsKey);
+                rec.Pending.Add(pending);
+                Save();   // before the write: a run stopped after it finds the entry by this mark, not twice
                 var window = db.InsertAnalysis(row);
                 rec.Entries.Add(new TrackedEntry(window, key, idsKey, AnalysisRecord.Hash(stream)));
-                Save();   // straight after the write: a run stopped here does not add it twice
+                rec.Pending.Remove(pending);
+                Save();
                 present.Add(idsKey);
                 added++;
             }
@@ -110,15 +132,25 @@ public static class FolderSync
         if (added + removed > 0) log.LogInformation("Folders: {Added} entries added, {Removed} removed", added, removed);
         return new FolderSyncReport(added, removed);
 
-        short? Resolve(string name, bool hasMembers)
+        (short Key, bool FoundByName)? Resolve(string name, bool hasMembers)
         {
             if (rec.Folders.TryGetValue(name, out var recorded))
             {
                 if (recorded == Declined) return null;
-                if (folders.ContainsKey(recorded)) return recorded;   // renamed by the client: still the one
-                rec.Folders[name] = Declined;                          // deleted by the client: not made again
+                if (folders.TryGetValue(recorded, out var now))
+                {
+                    // a new name is the client's rename only while the service's entries are still in it; otherwise
+                    // the key now belongs to a folder that is not the service's
+                    if (now == rec.Names.GetValueOrDefault(recorded, now) || rec.Entries.Any(e => e.Folder == recorded))
+                    {
+                        rec.Names[recorded] = now;
+                        return (recorded, false);
+                    }
+                    log.LogInformation("Folder {Folder} is now \"{Now}\" with none of the service's entries; it is left alone", name, now);
+                }
+                else log.LogInformation("Folder {Folder} was deleted in IDS Charting; it is not made again", name);
+                rec.Folders[name] = Declined;                          // not made again, not written to
                 rec.Entries.RemoveAll(e => e.Folder == recorded);
-                log.LogInformation("Folder {Folder} was deleted in IDS Charting; it is not made again", name);
                 return null;
             }
             if (!hasMembers) return null;
@@ -127,13 +159,14 @@ public static class FolderSync
                 var same = folders.Where(f => f.Value == candidate).Select(f => f.Key).ToList();
                 // one the service made before its record was lost: only if nothing of the client's is in it
                 var adopt = same.Where(k => rows.Where(r => r.FolderKey == k).All(IsServiceEntry)).Cast<short?>().FirstOrDefault();
-                if (adopt is { } a) { rec.Folders[name] = a; return a; }
+                if (adopt is { } a) { rec.Folders[name] = a; rec.Names[a] = candidate; return (a, true); }
                 if (same.Count > 0) continue;   // the client's own folder of that name
                 var made = db.InsertFolder(candidate);
                 rec.Folders[name] = made;
+                rec.Names[made] = candidate;
                 Save();
                 log.LogInformation("Folder {Folder} added to IDS Charting's Analysed tree", candidate);
-                return made;
+                return (made, false);
             }
             return null;
         }

@@ -78,6 +78,9 @@ test('a vwap drawing becomes segments, and none without volume', () => {
   assert.equal(s[1].label, 'VWAP from d1');
   const partial = drawingShapes({ type: 'vwap', date: 'd1' }, { ...ctx, bars: [{ date: 'd1', high: 9, low: 7, close: 8, volume: null },
     { date: 'd2', high: 9, low: 7, close: 8, volume: null }, { date: 'd3', high: 9, low: 7, close: 8, volume: 5 }, { date: 'd4', high: 9, low: 7, close: 8, volume: 5 }] });
-  assert.equal(partial.at(-1).label, 'VWAP from d1 (partial volume)');
+  assert.equal(partial.at(-1).label, 'VWAP from d3 (no volume before)');   // the line starts where volume starts
+  const gaps = drawingShapes({ type: 'vwap', date: 'd1' }, { ...ctx, bars: [{ date: 'd1', high: 9, low: 7, close: 8, volume: 5 },
+    { date: 'd2', high: 9, low: 7, close: 8, volume: null }, { date: 'd3', high: 9, low: 7, close: 8, volume: null }, { date: 'd4', high: 9, low: 7, close: 8, volume: 5 }] });
+  assert.equal(gaps.at(-1).label, 'VWAP from d1 (partial volume)');
   assert.deepEqual(drawingShapes({ type: 'vwap', date: 'd1' }, { ...ctx, bars: [{ date: 'd1', high: 9, low: 7, close: 8, volume: 0 }] }), []);
 });

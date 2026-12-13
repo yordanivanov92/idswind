@@ -82,6 +82,7 @@ public sealed class FakeIds : IClassicDatabase
     public bool UpdateAnalysis(ClassicAnalysisRow analysis, byte[] stream) => throw new NotSupportedException();
     public IReadOnlyList<ClassicAnalysisRow> AllAnalyses() => Check(Analyses.ToList());
     public short InsertFolder(string name) => throw new NotSupportedException();
+    public int FolderCounter() => 0;
     public int InsertAnalysis(ClassicAnalysisRow row) => throw new NotSupportedException();
     public bool DeleteAnalysis(ClassicAnalysisRow row) => throw new NotSupportedException();
     public void InsertInstrument(ClassicHistoryRow history, ClassicDataRow data, ClassicCategoryRow category,

@@ -67,9 +67,14 @@ public sealed class FakeClassicDatabase : IClassicDatabase
 
     public IReadOnlyList<ClassicAnalysisRow> AllAnalyses() => Analyses.ToList();
 
+    /// <summary>The header's auto-increment counter: never goes down by itself (set it to model a restore).</summary>
+    public int FolderCounter { get; set; }
+    int IClassicDatabase.FolderCounter() => Math.Max(FolderCounter, FolderNames.Keys.DefaultIfEmpty((short)0).Max());
+
     public short InsertFolder(string name)
     {
-        var key = (short)(FolderNames.Keys.DefaultIfEmpty((short)0).Max() + 1);
+        var key = (short)(((IClassicDatabase)this).FolderCounter() + 1);
+        FolderCounter = key;
         FolderNames[key] = name;
         FolderWrites++;
         return key;

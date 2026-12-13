@@ -112,6 +112,7 @@ public sealed class BdeClassicDatabase : IClassicDatabase
     }
 
     public IReadOnlyList<ClassicAnalysisRow> AllAnalyses() => _snapshot.AllAnalyses();
+    public int FolderCounter() => _snapshot.FolderCounter();
 
     public short InsertFolder(string name)
     {

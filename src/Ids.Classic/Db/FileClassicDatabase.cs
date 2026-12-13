@@ -108,6 +108,16 @@ public sealed class FileClassicDatabase(string idsRoot) : IClassicDatabase
 
     public IReadOnlyList<ClassicAnalysisRow> AllAnalyses() => (_analyses ??= LoadAnalyses()).ToList();
 
+    /// <summary>Read from the file each time (BDE writes the header when it saves an insert).</summary>
+    public int FolderCounter()
+    {
+        var path = ClassicPaths.Private(Root, "folders.DB");
+        if (!File.Exists(path)) return 0;
+        using var f = new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        var header = new byte[0x4d];
+        return f.Read(header, 0, header.Length) == header.Length ? BitConverter.ToInt32(header, 0x49) : 0;
+    }
+
     public short InsertFolder(string name) =>
         throw new NotSupportedException("FileClassicDatabase is read-only; write through BdeClassicDatabase.");
 

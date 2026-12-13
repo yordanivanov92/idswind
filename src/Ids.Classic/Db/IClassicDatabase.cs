@@ -32,6 +32,10 @@ public interface IClassicDatabase : IDisposable
     /// <summary>Every saved analysis and folder entry (Private.V20\Analysis.DB).</summary>
     IReadOnlyList<ClassicAnalysisRow> AllAnalyses();
 
+    /// <summary>The last key folders.DB handed out (the auto-increment counter in its header). It goes back down only
+    /// when the tables are restored from an older copy, such as "Start again from the original IDS data".</summary>
+    int FolderCounter();
+
     /// <summary>Adds a folder to the Analysed tree; returns its new key.</summary>
     short InsertFolder(string name);
 
