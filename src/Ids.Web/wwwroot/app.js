@@ -5,6 +5,7 @@ import { addBars, suggestScale } from './gann.js';
 import { alignCloses, compareLine, relativeStrength } from './compare.js';
 import { LineSeries, LineStyle } from './vendor/lightweight-charts.mjs';
 import { GROUPS, filterRows, sortRows, renderOverview } from './overview.js';
+import { breadth, breadthLine, withRank } from './breadth.js';
 
 const $ = (s) => document.querySelector(s);
 const $$ = (s) => [...document.querySelectorAll(s)];
@@ -89,7 +90,10 @@ async function loadOverview() {
 function renderOverviewTable() {
   if (!summary) return;
   const o = state.overview;
-  const rows = sortRows(filterRows(summary, o.group, $('#search').value), o.sort.key, o.sort.dir);
+  // rank within the rows shown, then sorted (so sorting by rank uses it)
+  const rows = sortRows(withRank(filterRows(summary, o.group, $('#search').value)), o.sort.key, o.sort.dir);
+  $('#overview-breadth').replaceChildren(...['FTSE 100', 'FTSE 250'].map((g) =>
+    Object.assign(document.createElement('div'), { textContent: breadthLine(g, breadth(summary.filter((r) => r.group === g))) })));
   renderOverview($('#overview-table'), rows, o.sort, {
     onSort: (key) => {
       o.sort = o.sort.key === key ? { key, dir: o.sort.dir === 'asc' ? 'desc' : 'asc' }

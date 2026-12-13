@@ -37,3 +37,13 @@ test('a change is coloured by its sign; nothing for no change or no value', () =
   assert.equal(changeClass(0), '');
   assert.equal(changeClass(null), '');
 });
+
+test('momentum and rank follow the 1-year change', async () => {
+  const { COLUMNS } = await import('../../src/Ids.Web/wwwroot/overview.js');
+  const keys = COLUMNS.map((c) => c.key);
+  assert.deepEqual(keys.slice(keys.indexOf('year'), keys.indexOf('year') + 3), ['year', 'momentum', 'rank']);
+  const m = COLUMNS.find((c) => c.key === 'momentum');
+  assert.equal(m.show(12.346), '+12.35%');
+  assert.equal(m.colour, true);
+  assert.equal(COLUMNS.find((c) => c.key === 'rank').show(87), '87');
+});
