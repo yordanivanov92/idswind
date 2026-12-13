@@ -1,6 +1,6 @@
 // Builds the chart for one instrument and period: price series, volume, indicators and the shapes overlay.
-import { createChart, CandlestickSeries, BarSeries, HistogramSeries, LineSeries, CrosshairMode, LineStyle } from './vendor/lightweight-charts.mjs';
-import { sma, ema, bollinger, rsi, macd } from './indicators.js';
+import { createChart, CandlestickSeries, BarSeries, HistogramSeries, LineSeries, CrosshairMode, LineStyle, LineType } from './vendor/lightweight-charts.mjs';
+import { sma, ema, bollinger, rsi, macd, atr, volatilityStop } from './indicators.js';
 import { ShapesOverlay } from './overlay.js';
 
 const css = (name) => getComputedStyle(document.documentElement).getPropertyValue(name).trim();
@@ -38,6 +38,10 @@ export function buildChart(el, bars, { style, indicators, unit }) {
     const b = bollinger(closes, indicators.bollinger.n, indicators.bollinger.k);
     line(b.middle, '#2f6fdd'); line(b.upper, '#2f6fdd', { lineStyle: LineStyle.Dashed }); line(b.lower, '#2f6fdd', { lineStyle: LineStyle.Dashed });
   }
+  if (indicators.vstop?.on) {
+    // under the price: the highest high of 22 bars − 3 × ATR(22), drawn in steps
+    line(volatilityStop(bars, 22, 3), '#c0392b', { lineStyle: LineStyle.Dotted, lineType: LineType.WithSteps, lineWidth: 2 });
+  }
   if (indicators.volume?.on && bars.some((b) => b.volume)) {
     const v = chart.addSeries(HistogramSeries, { priceScaleId: 'vol', priceFormat: { type: 'volume' }, lastValueVisible: false, priceLineVisible: false });
     v.setData(bars.map((b, i) => ({ time: b.date, value: b.volume ?? 0, color: data[i].close >= data[i].open ? up + '66' : down + '66' })));
@@ -55,6 +59,10 @@ export function buildChart(el, bars, { style, indicators, unit }) {
     const h = chart.addSeries(HistogramSeries, { priceLineVisible: false, lastValueVisible: false }, pane);
     h.setData(m.histogram.map((v, i) => (v === null ? { time: data[i].time } : { time: data[i].time, value: v, color: v >= 0 ? up : down })));
     line(m.line, '#2f6fdd', {}, pane); line(m.signal, '#e07b00', {}, pane);
+    pane++;
+  }
+  if (indicators.atr?.on) {
+    line(atr(bars, 14), '#0f8b8d', { lastValueVisible: true }, pane);
     pane++;
   }
   // the price pane gets four parts of the height, each indicator pane one (setHeight on one pane takes the space

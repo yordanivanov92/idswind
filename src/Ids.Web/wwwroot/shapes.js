@@ -1,8 +1,9 @@
 // What to draw for a saved IDS analysis or a drawing made in IDS Charts: lines and labels in dates and prices.
 // Pure: the chart code turns these into pixels. ctx.horizon is the date lines run to when they have no end.
 import { addBars, anglePriceAt, fanAngles, idsUnit, retraceLevels, unitsBetween } from './gann.js';
+import { vwap } from './indicators.js';
 
-export const COLORS = { angle: '#2f6fdd', percent: '#d0453a', retrace: '#2a9d5b', cycle: '#8e44ad', note: '#6b7480', anchor: '#d0453a', mine: '#e07b00' };
+export const COLORS = { angle: '#2f6fdd', percent: '#d0453a', retrace: '#2a9d5b', cycle: '#8e44ad', note: '#6b7480', anchor: '#d0453a', mine: '#e07b00', vwap: '#0f8b8d' };
 const UNIT_NAMES = { day: 'Daily', week: 'Weekly', month: 'Monthly', calendar: 'Calendar' };
 const fmt = (x) => String(Math.round(x * 100) / 100);
 
@@ -53,6 +54,14 @@ export function drawingShapes(dr, ctx) {
         label: String(dr.every * (k + 1)), color: c, dashed: false }));
     case 'hline':
       return [{ kind: 'h', d1: null, d2: null, p: dr.price, label: fmt(dr.price), color: c }];
+    case 'vwap': {
+      // anchored VWAP: a line from the anchor bar to today; "partial" when half the days or fewer had volume
+      const v = vwap(ctx.bars ?? [], dr.date);
+      const segs = v.points.slice(1).map((p, k) => ({ kind: 'seg', d1: v.points[k].time, p1: v.points[k].value, d2: p.time, p2: p.value,
+        label: '', color: COLORS.vwap }));
+      if (segs.length > 0) segs[segs.length - 1].label = `VWAP from ${dr.date}${v.withVolume <= v.total / 2 ? ' (partial volume)' : ''}`;
+      return segs;
+    }
     default:
       return [];
   }

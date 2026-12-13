@@ -3,6 +3,8 @@ import { buildChart } from './chart.js';
 import { analysisShapes, drawingShapes } from './shapes.js';
 import { addBars, suggestScale } from './gann.js';
 import { alignCloses, compareLine, relativeStrength } from './compare.js';
+import { atr, volatilityStop, vwap } from './indicators.js';
+import { positionSize } from './risk.js';
 import { LineSeries, LineStyle } from './vendor/lightweight-charts.mjs';
 import { GROUPS, filterRows, sortRows, renderOverview } from './overview.js';
 import { breadth, breadthLine, withRank } from './breadth.js';
@@ -15,7 +17,8 @@ const KEY = 'ids-charts';
 const DEFAULTS = {
   symbol: null, period: 'day', style: 'candles', compare: { symbol: null, rs: false },
   tab: 'charts', overview: { group: null, sort: { key: 'name', dir: 'asc' } },
-  ind: { sma: { on: false, n: 30 }, ema: { on: false, n: 20 }, bollinger: { on: false, n: 20, k: 2 }, volume: { on: true }, rsi: { on: false, n: 14 }, macd: { on: false } },
+  ind: { sma: { on: false, n: 30 }, ema: { on: false, n: 20 }, bollinger: { on: false, n: 20, k: 2 }, volume: { on: true }, rsi: { on: false, n: 14 }, macd: { on: false }, atr: { on: false }, vstop: { on: false } },
+  risk: 500,
 };
 /** Saved settings over the defaults, one indicator at a time, so a missing or broken setting falls back. */
 function loadState() {
@@ -30,6 +33,7 @@ function loadState() {
     ind,
     compare: { symbol: typeof saved.compare?.symbol === 'string' ? saved.compare.symbol : null, rs: saved.compare?.rs === true },
     tab: saved.tab === 'overview' ? 'overview' : 'charts',
+    risk: Number.isFinite(saved.risk) && saved.risk > 0 ? saved.risk : DEFAULTS.risk,
     overview: {
       group: GROUPS.includes(saved.overview?.group) ? saved.overview.group : null,
       sort: typeof saved.overview?.sort?.key === 'string' && ['asc', 'desc'].includes(saved.overview.sort.dir)
@@ -207,7 +211,7 @@ const horizon = () => addBars(bars[bars.length - 1].date, 120, UNITS[state.perio
 
 function applyShapes() {
   if (!view) return;
-  const ctx = { horizon: horizon() };
+  const ctx = { horizon: horizon(), bars };
   for (const name of [...view.overlay.groups.keys()]) view.overlay.set(name, null);
   drawings.forEach((d, i) => view.overlay.set(`mine:${i}`, drawingShapes(d, ctx)));
   for (const a of analyses) if (shown.has(a.window) && a.drawing) view.overlay.set(`ids:${a.window}`, analysisShapes(a.drawing, ctx));
@@ -414,7 +418,25 @@ const HINTS = {
   cycles: 'Click the bar the cycles count from.',
   hline: 'Click a price.',
   delete: 'Click one of your drawings to delete it (saved IDS analyses are not changed).',
+  vwap: 'Click the bar to start from, such as a high or a low: the volume-weighted average price from there to today.',
+  size: 'Click the price of your stop.',
 };
+
+/** The last bar with a close (Yahoo can send today's bar before its close). */
+const lastClosed = () => [...bars].reverse().find((b) => b.close !== null && b.close !== undefined);
+
+/** Position size for a stop at <stop> (by default the volatility stop), shown in the hint line. */
+function showSize(stop) {
+  const last = lastClosed();
+  if (!last) return;
+  const a = atr(bars, 14);
+  const vs = volatilityStop(bars, 22, 3);
+  const s = stop ?? vs[vs.length - 1];
+  if (s === null || s === undefined) { $('#tool-hint').textContent = 'Not enough bars for the volatility stop: click your stop price.'; return; }
+  const info = instruments.find((i) => i.symbol === shownSymbol);
+  const r = positionSize({ risk: state.risk, close: last.close, stop: s, currency: info?.currency, atr: a[a.length - 1], period: state.period });
+  $('#tool-hint').textContent = r.error ?? `${stop === undefined ? 'With the volatility stop: ' : ''}${r.label}`;
+}
 
 function setTool(t) {
   tool = t;
@@ -422,6 +444,7 @@ function setTool(t) {
   $$('#toolbar button[data-tool]').forEach((b) => b.classList.toggle('on', b.dataset.tool === t));
   $('#chart').classList.toggle('drawing', t !== 'pointer');
   $('#tool-hint').textContent = HINTS[t];
+  if (t === 'size') showSize();
 }
 
 function onChartClick(p) {
@@ -452,6 +475,14 @@ function onChartClick(p) {
     $('#tool-hint').textContent = HINTS.retrace;
   } else if (tool === 'cycles') {
     drawings.push({ type: 'cycles', date: bar.date, every: Number($('#cycle-every').value) || 30, count: 8, unit });
+  } else if (tool === 'size') {
+    return showSize(price);
+  } else if (tool === 'vwap') {
+    if (vwap(bars, bar.date).points.length === 0) {
+      $('#tool-hint').textContent = 'No volume from this day on, so no VWAP (IDS history before 2003 has none).';
+      return;
+    }
+    drawings.push({ type: 'vwap', date: bar.date });
   } else if (tool === 'hline') {
     drawings.push({ type: 'hline', price: Math.round(price * 100) / 100 });
   }
@@ -524,6 +555,12 @@ function bindControls() {
   $('#compare-rs').checked = state.compare.rs;
   $('#compare-rs').addEventListener('change', (e) => { state.compare.rs = e.target.checked; save(); setCompare(state.compare.symbol); });
   $$('#toolbar button[data-tool]').forEach((b) => b.addEventListener('click', () => setTool(b.dataset.tool)));
+  $('#risk').value = state.risk;
+  $('#risk').addEventListener('change', (e) => {
+    const v = Number(e.target.value);
+    if (v > 0) { state.risk = v; save(); } else e.target.value = state.risk;
+    if (tool === 'size') showSize();
+  });
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setTool('pointer'); });
 }
 

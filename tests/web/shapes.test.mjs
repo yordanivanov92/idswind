@@ -68,3 +68,16 @@ test('cycles and lines', () => {
   const l = drawingShapes({ type: 'hline', price: 250 }, ctx);
   assert.deepEqual([l[0].kind, l[0].p, l[0].d1], ['h', 250, null]);
 });
+
+test('a vwap drawing becomes segments, and none without volume', () => {
+  const bars = [{ date: 'd1', high: 9, low: 7, close: 8, volume: 100 }, { date: 'd2', high: 12, low: 9, close: 9, volume: 100 },
+    { date: 'd3', high: 13, low: 10, close: 10, volume: 300 }];
+  const s = drawingShapes({ type: 'vwap', date: 'd1' }, { ...ctx, bars });
+  assert.deepEqual(s.map((x) => [x.kind, x.d1, x.d2]), [['seg', 'd1', 'd2'], ['seg', 'd2', 'd3']]);
+  assert.equal(s[1].p2, (800 + 1000 + 3300) / 500);
+  assert.equal(s[1].label, 'VWAP from d1');
+  const partial = drawingShapes({ type: 'vwap', date: 'd1' }, { ...ctx, bars: [{ date: 'd1', high: 9, low: 7, close: 8, volume: null },
+    { date: 'd2', high: 9, low: 7, close: 8, volume: null }, { date: 'd3', high: 9, low: 7, close: 8, volume: 5 }, { date: 'd4', high: 9, low: 7, close: 8, volume: 5 }] });
+  assert.equal(partial.at(-1).label, 'VWAP from d1 (partial volume)');
+  assert.deepEqual(drawingShapes({ type: 'vwap', date: 'd1' }, { ...ctx, bars: [{ date: 'd1', high: 9, low: 7, close: 8, volume: 0 }] }), []);
+});
