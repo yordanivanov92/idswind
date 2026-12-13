@@ -114,6 +114,9 @@ data ever gets into a bad state (see the end of this page).
     - Click **Overview**. Click the **1 year** heading, then a line: its chart opens.
     - Type `FTSE 100 Index` in **Compare with** and tick **Relative strength**.
     - Click **Save picture** (a PNG in Downloads) and **Print** (print to PDF is fine).
+    - In **Overview**, read the two *market health* lines and click **Rank**. On a share's chart,
+      tick **ATR** and **Volatility stop** under *Indicators*, click **VWAP** then a low, and
+      click **Size**.
     - **Expected:** the same prices as IDS Charting, back to IDS Charting's first year for shares
       IDS had, and the saved analysis drawn the same way. The overview's closes match the
       charts; the picture and the print have a white background.

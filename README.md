@@ -29,7 +29,7 @@ everyday use, the data and troubleshooting.
   to date in IDS Charting's *Analysed* tab.
 - **Runs as a tray app** (a coloured dot by the clock), with *Update now*, *Self-test*,
   *Export logs* and an editable ETF list.
-- **IDS Charts (phase B, milestones 1 and 2).** A modern charting page that IDS Price Service serves
+- **IDS Charts (phase B, milestones 1 to 3).** A modern charting page that IDS Price Service serves
   on `127.0.0.1:18732` (the next free port for a second Windows user on the PC), opened with *Open charts* or a double-click on the dot.
   - Lightweight Charts, with day, week and month views.
   - History back to IDS's first year for the instruments IDS had.
@@ -41,6 +41,9 @@ everyday use, the data and troubleshooting.
     RSI, averages and volume, sortable and filtered by group (Indices, FTSE 100, FTSE 250, ETFs).
   - Compare with another instrument, and relative strength (IDS's *Comparative* and *Relative*).
   - Save picture (PNG) and print, on a white background.
+  - Milestone 3: market health (breadth) and momentum rank in the overview; ATR, a volatility
+    stop, position size and anchored VWAP on the chart
+    ([design](docs/superpowers/specs/2026-12-13-modern-app-m3-design.md)).
   - Design: [`2026-12-09-modern-app-design.md`](docs/superpowers/specs/2026-12-09-modern-app-design.md),
     [milestone 2](docs/superpowers/specs/2026-12-09-modern-app-m2-design.md).
 
@@ -182,11 +185,16 @@ These scripts need the client's files under `.local/`, which git ignores.
 - [IDS Charts design](docs/superpowers/specs/2026-12-09-modern-app-design.md) and
   [milestone 1 plan](docs/superpowers/plans/2026-12-09-modern-app-m1.md);
   [milestone 2 design](docs/superpowers/specs/2026-12-09-modern-app-m2-design.md) and
-  [plan](docs/superpowers/plans/2026-12-09-modern-app-m2.md)
+  [plan](docs/superpowers/plans/2026-12-09-modern-app-m2.md);
+  [milestone 3 design](docs/superpowers/specs/2026-12-13-modern-app-m3-design.md) and
+  [plan](docs/superpowers/plans/2026-12-13-modern-app-m3.md)
+- [Folder entries design](docs/superpowers/specs/2026-12-13-folder-entries-design.md) and
+  [plan](docs/superpowers/plans/2026-12-13-folder-entries.md)
 - Spikes:
   - [S1 classic price format](docs/spikes/S1-classic-format.md)
   - [S2 BDE writes](docs/spikes/S2-bde-writes.md)
   - [S3 Price Tails](docs/spikes/S3-price-tails.md)
+  - [S4 folder entries](docs/spikes/S4-folders.md)
   - [S5 saved analyses](docs/spikes/S5-saved-analyses.md)
 
 ## Notes

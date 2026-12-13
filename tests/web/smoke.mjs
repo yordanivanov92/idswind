@@ -5,7 +5,8 @@
 // Checks: the page starts without errors; search opens an instrument; Week and the RSI/MACD panes render;
 // a Gann fan drawn on a low and a retracement are saved and come back after a reload; comparing with another
 // instrument draws its line from the main price at the first bar in view, and relative strength adds a pane;
-// the overview sorts and a row opens its chart; Save picture downloads a PNG and Print puts it in the page. Screenshots for review.
+// the overview sorts and a row opens its chart; Save picture downloads a PNG and Print puts it in the page;
+// the market health strip and Rank, an ATR pane, a VWAP saved with the drawings, and a position size. Screenshots for review.
 import { createRequire } from 'node:module';
 import { execSync } from 'node:child_process';
 const require = createRequire(import.meta.url);
@@ -122,6 +123,54 @@ const rowSymbol = await page.getAttribute('#overview-table tbody tr:nth-child(2)
 await page.click('#overview-table tbody tr:nth-child(2)');
 await page.waitForFunction((s) => document.querySelector('#symbol').textContent === s && window.idsCharts.view, rowSymbol);
 if (!(await page.isVisible('#chart'))) fail('a row click should show the chart');
+
+// milestone 3 in the overview: the market health strip, and Rank sorted strongest first
+await page.click('[data-tab=overview]');
+await page.waitForSelector('#overview-table tbody tr');
+const strip = await page.$$eval('#overview-breadth div', (d) => d.map((x) => x.textContent));
+if (strip.length !== 2 || !strip[0].startsWith('FTSE 100:') || !strip[1].startsWith('FTSE 250:')) fail(`market health strip: ${strip}`);
+await page.click('#overview-table th[data-key=rank]');
+const firstRank = await page.$eval('#overview-table tbody tr td:nth-child(11)', (td) => td.textContent);
+if (firstRank !== '100') fail(`sorted by rank, the first row should be 100, got ${firstRank}`);
+await page.screenshot({ path: `${out}/smoke-9-health.png` });
+await page.click('[data-tab=charts]');
+await page.waitForFunction(() => window.idsCharts.view);
+
+// on the chart: an ATR pane, a VWAP that comes back after a reload, and a position size for a clicked stop
+const shown = await page.textContent('#symbol');
+const shownBefore = await page.evaluate(async (s) => (await fetch(`/api/drawings/${encodeURIComponent(s)}`)).text(), shown);
+const panesNow = await page.evaluate(() => window.idsCharts.view.chart.panes().length);
+await page.click('#indicators summary');
+await page.check('[data-ind=atr]');
+await page.check('[data-ind=vstop]');
+await page.click('#indicators summary');
+await page.waitForFunction((n) => window.idsCharts.view?.chart.panes().length === n + 1, panesNow);
+await page.click('[data-tool=vwap]');
+const bars = await page.evaluate(() => window.idsCharts.view.data.length);
+const v = await barPoint(bars - 30, 'low');
+await page.mouse.click(v.x, v.y);
+await page.waitForTimeout(700);
+await page.reload();
+await page.waitForFunction(() => window.idsCharts.view !== null);
+await page.waitForTimeout(500);
+const types = await page.evaluate(() => window.idsCharts.drawings.map((d) => d.type));
+if (!types.includes('vwap')) fail(`a VWAP should be saved with the drawings, got ${JSON.stringify(types)}`);
+await page.click('[data-tool=size]');
+const lowest = await page.evaluate(() => {
+  const d = window.idsCharts.view.data;
+  let best = d.length - 40;
+  for (let i = d.length - 40; i < d.length; i++) if (d[i].low < d[best].low) best = i;
+  return best;
+});
+const stopAt = await barPoint(lowest, 'low');
+await page.mouse.click(stopAt.x, stopAt.y);
+await page.waitForTimeout(500);
+const hint = await page.textContent('#tool-hint');
+if (!hint.startsWith('Buy ')) fail(`a stop click should give a position size, got "${hint}"`);
+await page.screenshot({ path: `${out}/smoke-10-risk.png` });
+await page.keyboard.press('Escape');
+await page.evaluate(async ({ s, json }) => fetch(`/api/drawings/${encodeURIComponent(s)}`,
+  { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: json }), { s: shown, json: shownBefore });
 
 // save a picture (in dark colours on screen: the picture is black on white all the same), then print
 await page.emulateMedia({ colorScheme: 'dark' });

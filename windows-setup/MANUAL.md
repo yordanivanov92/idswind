@@ -194,6 +194,10 @@ or with **IDS Charts** in the Start menu.
   Summaries*. It shows:
   - the last close and its date (in grey if a newer close has not arrived yet);
   - the change over a day, a week, a month, the year to date and a year, green up and red down;
+  - **Momentum**: the change over the last year, leaving out the last month. Shares that rose most
+    over a year have tended to keep doing better for a while; the last month is left out because
+    very recent winners often pull back first. **Rank** puts it from 1 to 100 (100 = strongest)
+    among the lines shown, so choosing *FTSE 250* ranks the FTSE 250 shares against each other;
   - the 52-week high and low, and how far below the high it is;
   - RSI (in bold at 70 and over, or 30 and under);
   - where the close is against its 50-day and 200-day averages;
@@ -201,6 +205,11 @@ or with **IDS Charts** in the Start menu.
 
   Click a heading to sort by it (again to turn it round), choose a group with the buttons, or type
   in the box at the top to find a name. Click a line to open its chart.
+
+  **Market health**, the two lines above the table, shows how broad a move is in the FTSE 100
+  and FTSE 250: the share of companies above their 200-day and 50-day averages, how many rose and
+  fell on the day, and how many made a new 52-week high or low. A rising index with fewer and
+  fewer shares above their averages is a narrow, weaker rise.
 - **Charts:**
   - **Day**, **Week** or **Month**;
   - **Candles**, **Bars**, or **High–low** bars as IDS Charting draws them;
@@ -215,7 +224,11 @@ or with **IDS Charts** in the Start menu.
   - an exponential average;
   - Bollinger bands, IDS Charting's *Average* with *Deviation*;
   - volume;
-  - RSI and MACD, in their own panes underneath.
+  - RSI and MACD, in their own panes underneath;
+  - **ATR (14)**, in its own pane: the Average True Range, how far the price typically moves in
+    one bar (a day, week or month). Use it to judge whether a stop is inside the normal swings;
+  - **Volatility stop**: a red stepped line under the price, the highest high of the last 22 bars
+    minus 3 × ATR. It rises with the price and never allows for less than the normal swings.
 - **Compare with** (box at the top, like IDS Charting's *Comparative* chart): choose another
   instrument, e.g. the FTSE 100 Index. It is drawn as a gold line, starting from the same price
   as the chart at the first bar on screen, so you can see which did better from there. Move the
@@ -240,6 +253,15 @@ or with **IDS Charts** in the Start menu.
   - **Retrace:** click the start of a move, then its end. The eighths and thirds are drawn.
   - **Cycles:** click a bar. Lines are drawn every *n* bars after it.
   - **Line:** a horizontal line at a price.
+  - **VWAP:** click a bar, such as a high or a low you would anchor a Gann fan on. The
+    volume-weighted average price from that bar to today is drawn: the average price paid by
+    everyone who traded since. Price above it means buyers since then are in profit. It needs
+    volume, so it says so for IDS's history before 2003; *partial volume* means half the days or
+    fewer had volume.
+  - **Size:** shows how many shares to buy so that a fall to your stop loses no more than your
+    **Risk £**. It starts with the volatility stop; click a price on the chart to use your own
+    stop. For example: *Buy 2,500 shares (£6,250). Risk £500. Stop 20p below = 1.4 ATRs (daily).*
+    A stop under 1 ATR away is likely to be hit by normal swings.
   - **Delete:** click one of your drawings.
   - **Pointer** (or Esc) goes back to moving the chart.
 
