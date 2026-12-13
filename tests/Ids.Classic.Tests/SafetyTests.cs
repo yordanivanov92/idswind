@@ -231,6 +231,27 @@ public sealed class BackupOnFirstWriteTests
     }
 
     [Fact]
+    public void Folder_and_entry_writes_make_the_backup_first()
+    {
+        var (db, _, _) = Barclays();
+        int backups = 0;
+        var guarded = new BackupOnFirstWrite(db, () => $"backup{++backups}.zip", NullLogger.Instance);
+
+        guarded.AllAnalyses();
+        Assert.Equal(0, backups);
+
+        var folder = guarded.InsertFolder("FTSE 250 now");
+        var window = guarded.InsertAnalysis(new ClassicAnalysisRow(0, folder, "LO,0001", null, [1, 2, 3], "d", "t"));
+        Assert.Equal(1, backups);
+        Assert.Equal("FTSE 250 now", db.Folders()[folder]);
+        var row = Assert.Single(guarded.AllAnalyses());
+        Assert.Equal((window, folder), (row.WindowNo, row.FolderKey));
+        Assert.True(guarded.DeleteAnalysis(row));
+        Assert.Empty(guarded.AllAnalyses());
+        Assert.Equal(1, backups);
+    }
+
+    [Fact]
     public void A_failed_backup_blocks_every_write_without_retrying()
     {
         var (db, h, d) = Barclays();

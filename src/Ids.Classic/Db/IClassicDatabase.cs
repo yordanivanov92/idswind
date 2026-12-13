@@ -29,6 +29,19 @@ public interface IClassicDatabase : IDisposable
     /// written, when the row no longer holds <c>analysis.Stream</c> (saved again in IDS Charting since it was read).</summary>
     bool UpdateAnalysis(ClassicAnalysisRow analysis, byte[] stream);
 
+    /// <summary>Every saved analysis and folder entry (Private.V20\Analysis.DB).</summary>
+    IReadOnlyList<ClassicAnalysisRow> AllAnalyses();
+
+    /// <summary>Adds a folder to the Analysed tree; returns its new key.</summary>
+    short InsertFolder(string name);
+
+    /// <summary>Adds a saved analysis or folder entry (its WindowNo is ignored); returns its new window number.</summary>
+    int InsertAnalysis(ClassicAnalysisRow row);
+
+    /// <summary>Deletes a saved analysis or folder entry. False, and nothing deleted, when the row no longer holds
+    /// <c>row.Stream</c> in <c>row.FolderKey</c> (the client saved or moved it since it was read).</summary>
+    bool DeleteAnalysis(ClassicAnalysisRow row);
+
     /// <summary>Registers a new instrument in History, &lt;CC&gt;_DATA, Category, ItemList and symbols.</summary>
     void InsertInstrument(ClassicHistoryRow history, ClassicDataRow data, ClassicCategoryRow category,
         string itemListTitle, ClassicSymbolRow symbol);

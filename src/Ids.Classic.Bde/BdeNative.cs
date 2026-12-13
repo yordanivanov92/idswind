@@ -86,6 +86,8 @@ internal static class BdeNative
     [DllImport(Dll)] public static extern ushort DbiGetRecordForKey(IntPtr hCursor, int directKey, ushort fields, ushort len, IntPtr key, IntPtr recBuf);
     [DllImport(Dll)] public static extern ushort DbiGetRecord(IntPtr hCursor, int lockType, IntPtr recBuf, IntPtr recProps);
     [DllImport(Dll)] public static extern ushort DbiInsertRecord(IntPtr hCursor, int lockType, IntPtr recBuf);
+    [DllImport(Dll)] public static extern ushort DbiDeleteRecord(IntPtr hCursor, IntPtr recBuf);
+    [DllImport(Dll)] public static extern ushort DbiTimeStampEncode(int date, int time, out double timeStamp);
     [DllImport(Dll)] public static extern ushort DbiModifyRecord(IntPtr hCursor, IntPtr recBuf, int freeLock);
     /// <summary>Forces the cursor's buffered changes to disk. Without it, changes made while another
     /// process (IdsWinV2) has the table open stay in BDE's shared buffers until the LAST process

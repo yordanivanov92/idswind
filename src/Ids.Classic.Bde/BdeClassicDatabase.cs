@@ -111,6 +111,56 @@ public sealed class BdeClassicDatabase : IClassicDatabase
         return true;
     }
 
+    public IReadOnlyList<ClassicAnalysisRow> AllAnalyses() => _snapshot.AllAnalyses();
+
+    public short InsertFolder(string name)
+    {
+        short key;
+        using (var t = Open(ClassicPaths.Private(Root, "folders.DB")))
+        {
+            t.NewRecord();
+            t.Put("Folder Name", name);
+            t.Insert();
+            t.ReadCurrent();
+            key = checked((short)(t.GetInt("Folder Key") ?? throw new InvalidOperationException($"no key for the new folder in {t.Path}")));
+        }
+        _snapshot.ApplyFolder(key, name);
+        return key;
+    }
+
+    public int InsertAnalysis(ClassicAnalysisRow row)
+    {
+        int window;
+        using (var t = Open(ClassicPaths.Private(Root, "Analysis.DB")))
+        {
+            t.NewRecord();
+            t.Put("Folder Key", row.FolderKey);
+            t.Put("IDS Key", row.IdsKey);
+            t.PutBlob("Analysis Stream", row.Stream, existing: false);
+            if (row.Modified is { } m) t.Put("Modified", m);
+            if (row.Description is { } d) t.PutBlob("Discription", System.Text.Encoding.GetEncoding(1252).GetBytes(d), existing: false);
+            if (row.Title is { } title) t.Put("Title", title);
+            t.Insert();
+            t.ReadCurrent();
+            window = t.GetInt("Window No.") ?? throw new InvalidOperationException($"no window number for the new entry in {t.Path}");
+        }
+        _snapshot.ApplyAnalysisInsert(row with { WindowNo = window });
+        return window;
+    }
+
+    public bool DeleteAnalysis(ClassicAnalysisRow row)
+    {
+        using (var t = Open(ClassicPaths.Private(Root, "Analysis.DB")))
+        {
+            if (!t.SeekForUpdate(("Window No.", row.WindowNo), ("Folder Key", row.FolderKey))) return false;
+            // locked and read again: an entry the client saved an analysis into is theirs, and stays
+            if (t.GetBlob("Analysis Stream") is not { } now || !now.AsSpan().SequenceEqual(row.Stream)) return false;
+            t.Delete();
+        }
+        _snapshot.ApplyAnalysisDelete(row);
+        return true;
+    }
+
     public void InsertInstrument(ClassicHistoryRow history, ClassicDataRow data, ClassicCategoryRow category,
         string itemListTitle, ClassicSymbolRow symbol)
     {

@@ -106,6 +106,30 @@ public sealed class FileClassicDatabase(string idsRoot) : IClassicDatabase
     public bool UpdateAnalysis(ClassicAnalysisRow analysis, byte[] stream) =>
         throw new NotSupportedException("FileClassicDatabase is read-only; write through BdeClassicDatabase.");
 
+    public IReadOnlyList<ClassicAnalysisRow> AllAnalyses() => (_analyses ??= LoadAnalyses()).ToList();
+
+    public short InsertFolder(string name) =>
+        throw new NotSupportedException("FileClassicDatabase is read-only; write through BdeClassicDatabase.");
+
+    public int InsertAnalysis(ClassicAnalysisRow row) =>
+        throw new NotSupportedException("FileClassicDatabase is read-only; write through BdeClassicDatabase.");
+
+    public bool DeleteAnalysis(ClassicAnalysisRow row) =>
+        throw new NotSupportedException("FileClassicDatabase is read-only; write through BdeClassicDatabase.");
+
+    /// <summary>Keeps the cached rows in step with a folder added through BDE.</summary>
+    internal void ApplyFolder(short key, string name)
+    {
+        if (_folders is not null) _folders[key] = name;
+    }
+
+    /// <summary>Keeps the cached rows in step with an entry added through BDE.</summary>
+    internal void ApplyAnalysisInsert(ClassicAnalysisRow row) => _analyses?.Add(row);
+
+    /// <summary>Keeps the cached rows in step with an entry deleted through BDE.</summary>
+    internal void ApplyAnalysisDelete(ClassicAnalysisRow row) =>
+        _analyses?.RemoveAll(a => a.WindowNo == row.WindowNo && a.FolderKey == row.FolderKey);
+
     public void UpdatePrices(ClassicHistoryRow history, ClassicDataRow data) =>
         throw new NotSupportedException("FileClassicDatabase is read-only; write through BdeClassicDatabase.");
 

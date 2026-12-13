@@ -59,7 +59,39 @@ public sealed class FakeClassicDatabase : IClassicDatabase
         Inserts++;
     }
 
-    public IReadOnlyDictionary<short, string> Folders() => new Dictionary<short, string>();
+    public Dictionary<short, string> FolderNames { get; } = new();
+    public IReadOnlyDictionary<short, string> Folders() => new Dictionary<short, string>(FolderNames);
+
+    /// <summary>Folder and entry writes (inserts and deletes), for "nothing written" checks.</summary>
+    public int FolderWrites { get; private set; }
+
+    public IReadOnlyList<ClassicAnalysisRow> AllAnalyses() => Analyses.ToList();
+
+    public short InsertFolder(string name)
+    {
+        var key = (short)(FolderNames.Keys.DefaultIfEmpty((short)0).Max() + 1);
+        FolderNames[key] = name;
+        FolderWrites++;
+        return key;
+    }
+
+    public int InsertAnalysis(ClassicAnalysisRow row)
+    {
+        var window = Analyses.Select(a => a.WindowNo).DefaultIfEmpty(0).Max() + 1;
+        Analyses.Add(row with { WindowNo = window });
+        FolderWrites++;
+        return window;
+    }
+
+    public bool DeleteAnalysis(ClassicAnalysisRow row)
+    {
+        var i = Analyses.FindIndex(a => a.WindowNo == row.WindowNo && a.FolderKey == row.FolderKey
+            && a.Stream.AsSpan().SequenceEqual(row.Stream));
+        if (i < 0) return false;
+        Analyses.RemoveAt(i);
+        FolderWrites++;
+        return true;
+    }
 
     public IReadOnlyList<ClassicAnalysisRow> AnalysesFor(string market) =>
         Analyses.Where(a => a.IdsKey.Equals(market, StringComparison.OrdinalIgnoreCase)).ToList();

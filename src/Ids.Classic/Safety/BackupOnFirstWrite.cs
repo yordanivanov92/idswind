@@ -40,6 +40,26 @@ public sealed class BackupOnFirstWrite(IClassicDatabase inner, Func<string> back
         return inner.UpdateAnalysis(analysis, stream);
     }
 
+    public IReadOnlyList<ClassicAnalysisRow> AllAnalyses() => inner.AllAnalyses();
+
+    public short InsertFolder(string name)
+    {
+        EnsureBackup();
+        return inner.InsertFolder(name);
+    }
+
+    public int InsertAnalysis(ClassicAnalysisRow row)
+    {
+        EnsureBackup();
+        return inner.InsertAnalysis(row);
+    }
+
+    public bool DeleteAnalysis(ClassicAnalysisRow row)
+    {
+        EnsureBackup();
+        return inner.DeleteAnalysis(row);
+    }
+
     public void InsertInstrument(ClassicHistoryRow history, ClassicDataRow data, ClassicCategoryRow category,
         string itemListTitle, ClassicSymbolRow symbol)
     {

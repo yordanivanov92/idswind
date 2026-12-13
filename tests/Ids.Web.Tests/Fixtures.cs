@@ -80,6 +80,10 @@ public sealed class FakeIds : IClassicDatabase
     public IReadOnlyCollection<string> AllCategoryKeys() => [];
     public void UpdatePrices(ClassicHistoryRow history, ClassicDataRow data) => throw new NotSupportedException();
     public bool UpdateAnalysis(ClassicAnalysisRow analysis, byte[] stream) => throw new NotSupportedException();
+    public IReadOnlyList<ClassicAnalysisRow> AllAnalyses() => Check(Analyses.ToList());
+    public short InsertFolder(string name) => throw new NotSupportedException();
+    public int InsertAnalysis(ClassicAnalysisRow row) => throw new NotSupportedException();
+    public bool DeleteAnalysis(ClassicAnalysisRow row) => throw new NotSupportedException();
     public void InsertInstrument(ClassicHistoryRow history, ClassicDataRow data, ClassicCategoryRow category,
         string itemListTitle, ClassicSymbolRow symbol) => throw new NotSupportedException();
     public void Dispose() { }

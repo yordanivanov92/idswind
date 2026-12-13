@@ -86,6 +86,26 @@ internal sealed class BdeTable : IDisposable
         Check(DbiSaveChanges(_cursor), $"save changes to {Path}");
     }
 
+    /// <summary>Deletes the record the table is positioned on (after <see cref="SeekForUpdate"/>).</summary>
+    public void Delete()
+    {
+        Check(DbiDeleteRecord(_cursor, _rec), $"delete record in {Path}");
+        Check(DbiSaveChanges(_cursor), $"save changes to {Path}");
+    }
+
+    /// <summary>Reads the record the cursor is on into the buffer (after an insert: the new record, with its
+    /// auto-increment key).</summary>
+    public void ReadCurrent() => Check(DbiGetRecord(_cursor, dbiNOLOCK, _rec, IntPtr.Zero), $"read record in {Path}");
+
+    /// <summary>A long integer or auto-increment field; null when blank.</summary>
+    public int? GetInt(string field)
+    {
+        var buf = new byte[4];
+        int blank = 0;
+        Check(DbiGetField(_cursor, _fields[field].No, _rec, buf, ref blank), $"get {field}");
+        return blank != 0 ? null : BitConverter.ToInt32(buf);
+    }
+
     public byte[]? GetBlob(string field)
     {
         var no = _fields[field].No;
@@ -136,6 +156,7 @@ internal sealed class BdeTable : IDisposable
             short x when type == 'S' => BitConverter.GetBytes(x),
             int x when type == 'S' => BitConverter.GetBytes(checked((short)x)),
             int x when type is '+' or 'I' => BitConverter.GetBytes(x),
+            DateTime t when type == '@' => BitConverter.GetBytes(EncodeTimeStamp(t)),
             _ => throw new ArgumentException($"cannot put {value.GetType().Name} into {field} ({type})"),
         };
         Check(DbiPutField(_cursor, no, buffer, src), $"put {field}");
@@ -146,6 +167,12 @@ internal sealed class BdeTable : IDisposable
     private static int EncodeDate(DateOnly d)
     {
         Check(DbiDateEncode((ushort)d.Month, (ushort)d.Day, (short)d.Year, out var v), "date encode");
+        return v;
+    }
+
+    private static double EncodeTimeStamp(DateTime t)
+    {
+        Check(DbiTimeStampEncode(EncodeDate(DateOnly.FromDateTime(t)), (int)t.TimeOfDay.TotalMilliseconds, out var v), "timestamp encode");
         return v;
     }
 
