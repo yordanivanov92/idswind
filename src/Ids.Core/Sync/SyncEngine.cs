@@ -18,6 +18,9 @@ public sealed record SyncReport(int Updated, int Added, int Failed, int Held, in
 public interface IClassicSink
 {
     void Apply(Instrument instrument, IReadOnlyList<DailyBar> fullHistory);
+
+    /// <summary>After every instrument of the run is written (the classic folders follow the instruments).</summary>
+    void Finish() { }
 }
 
 /// <summary>Yahoo did not answer for several instruments in a row: the run stops rather than try every other

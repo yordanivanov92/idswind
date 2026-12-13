@@ -119,6 +119,13 @@ public sealed class UpdateRunner(
                 return Save(new RunRecord(clock.GetUtcNow(), 0, 0, 0, 0, 0, pending, e.Message, attempt));
             }
 
+            if (sink is not null)
+            {
+                // the folders follow the instruments; a failure here costs this run's folder changes only
+                try { ((IClassicSink)sink).Finish(); }
+                catch (Exception e) when (e is not OperationCanceledException) { log.LogError(e, "Folders could not be brought up to date"); }
+            }
+
             string? problem = classicProblem;
             if (count > 0 && report.Failed == count)
                 problem = "no instrument could be updated (" + report.Errors.FirstOrDefault() + ")";
@@ -147,6 +154,11 @@ public sealed class UpdateRunner(
         {
             if (programRunning()) throw new ClassicDeferredException("IDS Charting is open");
             inner.Apply(instrument, fullHistory);
+        }
+
+        public void Finish()
+        {
+            if (!programRunning()) inner.Finish();   // otherwise the next run does it
         }
     }
 }

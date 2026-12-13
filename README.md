@@ -25,7 +25,8 @@ everyday use, the data and troubleshooting.
 - **Shows today's bar during the day.** IDS Charting's *Price Tails* feature asks a local
   server for today's high, low and last price, and IDS Price Service answers.
 - **Adds instruments IDS never had**, such as new FTSE members and ETFs, so they can be found
-  by name in the program.
+  by name in the program, and keeps the folders *FTSE 100 now*, *FTSE 250 now* and *ETFs* up
+  to date in IDS Charting's *Analysed* tab.
 - **Runs as a tray app** (a coloured dot by the clock), with *Update now*, *Self-test*,
   *Export logs* and an editable ETF list.
 - **IDS Charts (phase B, milestones 1 and 2).** A modern charting page that IDS Price Service serves
@@ -124,8 +125,6 @@ The full steps are in the [user manual](windows-setup/MANUAL.md). In short: doub
   prompt. [`windows-setup/TESTING.md`](windows-setup/TESTING.md) is the checklist for that.
 - **Smart App Control** (fresh Windows 11 installs only) blocks unsigned programs, IDS Charting
   included. The manual says how to turn it off. The setup file is not code-signed.
-- **New instruments are not in the *Analysed* folders.** They are found by name, or saved into
-  a folder by the user (*File → Save In*).
 
 ## Repository layout
 

@@ -23,8 +23,15 @@ namespace Ids.Classic;
 /// Nothing is written when the new layout equals what the tables already hold.
 /// </summary>
 public sealed class ClassicAdapter(IClassicDatabase db, ILogger log, Action<string, string>? registered = null,
-    AnalysisRecord? analyses = null) : IClassicSink
+    AnalysisRecord? analyses = null, Ids.Core.Store.PriceStore? store = null) : IClassicSink
 {
+    /// <summary>The folders "FTSE 100 now", "FTSE 250 now" and "ETFs" follow the instruments (folder entries design).</summary>
+    public void Finish()
+    {
+        if (store is not null)
+            Folders.FolderSync.Run(db, store, Ids.Core.Time.LondonCalendar.ToLondonDate(DateTimeOffset.UtcNow), log);
+    }
+
     public const int JoinDays = 20;
     /// <summary>A join ratio this close to 1 is Yahoo-vs-IDS noise, not a split: the original prices (and the
     /// analyses saved on them) stay exactly as they were; the join shows a step of at most 0.5%.</summary>

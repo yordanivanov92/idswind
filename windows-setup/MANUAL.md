@@ -143,8 +143,17 @@ says so, and you can tick it yourself.
 - **New instruments**, such as companies that joined the FTSE since 2003, and ETFs: type part
   of the name in the **Aprox. Name of Chart** box. They appear the next time IDS Charting is
   started after the update that added them.
-  - They are not yet in the *Analysed* folders. To add one, open its chart, choose
-    *File → Save In*, and pick a folder.
+- **Today's index lists** are in three folders on the *Analysed* tab, kept up to date after
+  each update:
+  - **FTSE 100 now** and **FTSE 250 now**: every share in that index today, new and old;
+  - **ETFs**: every ETF on your ETF list.
+
+  Double-click a name to open its daily chart. When a share joins an index it is added; when
+  it leaves, it is taken out.
+  - Your own work is never touched: your other folders stay as they are. If you save an analysis
+    into one of these entries, move it, or delete it, it is yours and stays as you left it.
+  - If you delete one of the three folders, it is not made again. If one of your folders already
+    has one of these names, the new folder is called, e.g., *FTSE 100 now (Price Service)*.
 - **Instruments that are not kept up to date** still open, but their prices stop on
   3 October 2003. This is everything else in IDS's old data: commodities, currencies, US
   stocks, and UK shares that are not in today's FTSE 100 or FTSE 250 (for example, companies

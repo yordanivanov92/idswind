@@ -120,12 +120,18 @@ data ever gets into a bad state (see the end of this page).
     - **Send me:** screenshots of anything that looks different from IDS Charting, and what you
       would like IDS Charts to do next.
 
-12. **Setup again**: with IDS Charting closed, double-click `IDS Setup.exe` again.
+12. **Folders**: in IDS Charting's *Analysed* tab, open **FTSE 250 now** and double-click a
+    name.
+    - **Expected:** the folders *FTSE 100 now*, *FTSE 250 now* and *ETFs* are there, and the
+      chart opens up to the last day.
+    - **Send me:** a screenshot if a folder is missing or a chart does not open.
+
+13. **Setup again**: with IDS Charting closed, double-click `IDS Setup.exe` again.
     - **Expected:** "IDS Price Service is already installed", with **Repair**. Click Repair:
       there is no permission question, the lines get a √, and the dot comes back.
     - **Send me:** a photo if anything else happens.
 
-13. **Uninstall** (last): *Settings → Apps* → **IDS Price Service** → *Uninstall*. Answer **No**
+14. **Uninstall** (last): *Settings → Apps* → **IDS Price Service** → *Uninstall*. Answer **No**
     to "Also delete the downloaded prices, logs and backups?".
     - **Expected:** the dot is gone and does not come back after a restart. IDS Charting still
       starts, and its charts keep the prices written so far. *View > DDE Setup* shows the

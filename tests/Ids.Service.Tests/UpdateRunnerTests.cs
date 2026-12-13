@@ -48,6 +48,34 @@ public sealed class UpdateRunnerTests : IDisposable
     }
 
     [Fact]
+    public async Task Finish_runs_after_the_sync_when_the_classic_tables_are_open()
+    {
+        _classic.Sink.AfterWrite = () => Assert.Equal(0, _classic.Sink.Finished);   // after every instrument
+        await Runner().RunAsync(default);
+        Assert.Equal(1, _classic.Sink.Finished);
+    }
+
+    [Fact]
+    public async Task Finish_is_skipped_while_ids_charting_is_open()
+    {
+        _classic.Sink.AfterWrite = () => _classic.Running = true;   // opened during the run
+        await Runner().RunAsync(default);
+        Assert.Equal(0, _classic.Sink.Finished);
+    }
+
+    [Fact]
+    public async Task A_failing_finish_is_logged_and_the_run_still_counts()
+    {
+        _classic.Sink.FinishError = new IOException("Analysis.DB is locked");
+        var runner = Runner();
+        var run = await runner.RunAsync(default);
+        Assert.Null(run.Problem);
+        Assert.Equal(2, run.Added);
+        Assert.Equal(Fri, runner.LastSession);
+        Assert.True(_classic.Disposed);
+    }
+
+    [Fact]
     public async Task Runs_in_the_same_session_are_counted_as_attempts()
     {
         _yahoo.FailSymbol = "RR.L";
@@ -199,6 +227,14 @@ public sealed class UpdateRunnerTests : IDisposable
     {
         public List<string> Written { get; } = new();
         public Action? AfterWrite;
+        public int Finished;
+        public Exception? FinishError;
+
+        public void Finish()
+        {
+            if (FinishError is not null) throw FinishError;
+            Finished++;
+        }
 
         public void Apply(Instrument instrument, IReadOnlyList<DailyBar> fullHistory)
         {

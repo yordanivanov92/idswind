@@ -4,7 +4,8 @@
 #      first update writes from it instead of downloading everything again (set FRESH_STORE=1 to delete it too).
 #   2. IDS Setup.exe from Downloads, Install: IDS unpacked, BDE installed with NET DIR in its config file,
 #      the price helper registered, IDS's own defaults + Price Tails, autostart, shortcuts, Settings → Apps entry.
-#   3. The first update finishes, rescaling the saved analyses on adjusted shares (fix B); IDS Charts answers
+#   3. The first update finishes, rescaling the saved analyses on adjusted shares (fix B), and fills the folders
+#      FTSE 100 now, FTSE 250 now and ETFs; IDS Charts answers
 #      on 127.0.0.1:18732; IDS Charting puts its lock file in C:\IDSWin\NetDir, the tray app ticks
 #      Enable DCOM Price Server, and charts are drawn.
 #   4. Setup run again: Repair, no machine part, a marker file in C:\IDSWin kept.
@@ -96,6 +97,22 @@ ID=$(python3 -c 'import json,sys; d=json.load(open(sys.argv[1])); assert d["Port
   || fail "charts.json does not record IDS Charts on port 18732"
 curl -sf "http://127.0.0.1:18732/api/instance" | grep -q "\"$ID\"" || fail "IDS Charts does not answer with the id in charts.json"
 for _ in $(seq 1 30); do sleep 2; has "Sync done" && ! pgrep -f "BdeWrite" >/dev/null && break; done
+# the folders follow the instruments: FTSE 100 now, FTSE 250 now and ETFs, one entry per member
+for _ in $(seq 1 60); do sleep 5; has "Folders: [0-9]+ entries added|Folders could not" && break; done
+log | tail -n +"$START_LINE" | grep -E "Folders" | head -3
+python3 -I - "$REPO/tools/paradox" "$C/IDSWin" <<'PY2' || fail "the folders FTSE 100 now, FTSE 250 now and ETFs"
+import os, sys
+sys.path.insert(0, sys.argv[1]); from px import Table
+def path(*parts):
+    p = sys.argv[2]
+    for part in parts: p = os.path.join(p, next(x for x in os.listdir(p) if x.lower() == part.lower()))
+    return p
+folders = {r['Folder Name']: r['Folder Key'] for r in Table(path('private.V20', 'folders.DB')).records()}
+rows = list(Table(path('private.V20', 'Analysis.DB')).records())
+count = {n: sum(1 for r in rows if r['Folder Key'] == folders.get(n)) for n in ('FTSE 100 now', 'FTSE 250 now', 'ETFs')}
+print('folder entries:', count)
+assert count['FTSE 100 now'] >= 90 and count['FTSE 250 now'] >= 200 and count['ETFs'] >= 1, count
+PY2
 read -r MM DD YYYY <<< "$(date +'%m %d %Y')"
 (cd "$C/IDSWin" && wine IdsWinV2.exe >/dev/null 2>&1 &)   # beside the running tray app (draw.sh without REUSE restarts Wine)
 W=""; for _ in $(seq 1 40); do sleep 1; W=$(xdotool search --name "IDS Group" 2>/dev/null | head -1 || true); [ -n "$W" ] && break; done

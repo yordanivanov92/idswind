@@ -30,7 +30,7 @@ public static class ClassicSession
         }
         var guarded = new BackupOnFirstWrite(db, () => BackupService.CreateZip(idsRoot, backupDir, KeepBackups), log);
         var analyses = new AnalysisRecord(w => store.GetMeta(AnalysisRecord.Key(w)), (w, v) => store.SetMeta(AnalysisRecord.Key(w), v));
-        return (new ClassicAdapter(guarded, log, (symbol, key) => Remember(store, symbol, key), analyses), []);
+        return (new ClassicAdapter(guarded, log, (symbol, key) => Remember(store, symbol, key), analyses, store), []);
     }
 
     private static void Remember(PriceStore store, string symbol, string key)
