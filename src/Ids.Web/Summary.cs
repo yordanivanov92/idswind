@@ -6,11 +6,15 @@ namespace Ids.Web;
 /// history is too short for them.</summary>
 public sealed record SummaryRow(string Symbol, string Name, string Group, DateOnly? Date, decimal? Close,
     double? Day, double? Week, double? Month, double? Ytd, double? Year,
-    decimal? High52, decimal? Low52, double? FromHigh, double? Rsi, double? VsSma50, double? VsSma200, double? VolumeRatio);
+    decimal? High52, decimal? Low52, double? FromHigh, double? Rsi, double? VsSma50, double? VsSma200, double? VolumeRatio,
+    double? Momentum = null, bool NewHigh = false, bool NewLow = false);
 
 public static class Summary
 {
     public const int RsiPeriod = 14;
+    /// <summary>Momentum (milestone 3): the change from this many bars back to <see cref="MomentumSkip"/> bars back,
+    /// so the last month is left out.</summary>
+    public const int MomentumBack = 252, MomentumSkip = 21;
 
     public static SummaryRow For(Instrument i, string group, IReadOnlyList<Bar> bars)
     {
@@ -31,7 +35,11 @@ public static class Summary
         return new SummaryRow(i.Symbol, i.Name, group, last.Date, last.Close,
             Back(1), Back(5), Back(21), lastYearEnd is null ? null : Pct(close, (double)lastYearEnd.Close!.Value), Back(252),
             high, low, Pct(close, (double)high), Rsi(closed.Select(b => (double)b.Close!.Value).ToList()),
-            Sma(50) is { } s50 ? Pct(close, s50) : null, Sma(200) is { } s200 ? Pct(close, s200) : null, volume);
+            Sma(50) is { } s50 ? Pct(close, s50) : null, Sma(200) is { } s200 ? Pct(close, s200) : null, volume,
+            closed.Count > MomentumBack
+                ? Pct((double)closed[^(MomentumSkip + 1)].Close!.Value, (double)closed[^(MomentumBack + 1)].Close!.Value) : null,
+            // today's high is the year's highest high (its low the lowest low), with a year to compare against
+            year.Count > 1 && last.High >= high, year.Count > 1 && last.Low <= low);
     }
 
     private static double? Pct(double now, double then) => then == 0 ? null : (now / then - 1) * 100;

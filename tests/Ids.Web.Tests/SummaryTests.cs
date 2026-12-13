@@ -66,6 +66,44 @@ public sealed class SummaryTests : IAsyncDisposable
     }
 
     [Fact]
+    public void Momentum_skips_the_last_month()
+    {
+        var bars = Rising(300);
+        var r = Summary.For(Barc, "FTSE 100", bars);
+        Assert.Equal(((double)bars[^22].Close!.Value / (double)bars[^253].Close!.Value - 1) * 100, r.Momentum!.Value, 9);
+        Assert.Equal((378.0 / 147 - 1) * 100, r.Momentum!.Value, 9);
+    }
+
+    [Fact]
+    public void Momentum_needs_253_closes()
+    {
+        Assert.Null(Summary.For(Barc, "FTSE 100", Rising(252)).Momentum);
+        Assert.NotNull(Summary.For(Barc, "FTSE 100", Rising(253)).Momentum);
+    }
+
+    [Fact]
+    public void New_high_when_today_tops_the_year()
+    {
+        var r = Summary.For(Barc, "FTSE 100", Rising(60));
+        Assert.Equal((true, false), (r.NewHigh, r.NewLow));
+    }
+
+    [Fact]
+    public void New_low_when_today_is_the_lowest()
+    {
+        var falling = Rising(60).Select((b, i) => b with { High = 300m - i, Low = 280m - i, Close = 290m - i, Open = 290m - i }).ToList();
+        var r = Summary.For(Barc, "FTSE 100", falling);
+        Assert.Equal((false, true), (r.NewHigh, r.NewLow));
+    }
+
+    [Fact]
+    public void No_new_high_with_one_bar()
+    {
+        var r = Summary.For(Barc, "FTSE 100", Rising(1));
+        Assert.Equal((false, false), (r.NewHigh, r.NewLow));
+    }
+
+    [Fact]
     public void Rsi_matches_wilder()
     {
         decimal[] closes = [44.34m, 44.09m, 44.15m, 43.61m, 44.33m, 44.83m, 45.10m, 45.42m, 45.84m, 46.08m, 45.89m, 46.03m, 45.61m, 46.28m, 46.28m];
